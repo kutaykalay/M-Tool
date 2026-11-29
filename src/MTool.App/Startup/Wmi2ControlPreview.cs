@@ -97,11 +97,11 @@ internal static class Wmi2ControlPreview
             return Task.FromResult(new SensorSnapshot(55 + round % 10, 44 + round % 5, 40 + round % 20, 30, 2987, 0, new Wmi2Tach(0, 0xA0, 0x01, 0xA0)));
         }
 
-        /// <summary>Passes, like the real test, only when the write held or was a dry run; a failed one runs again before the next write.</summary>
+        /// <summary>Passes, like the real test, only when the write held; a failed or dry one runs again before the next write.</summary>
         public async Task<Wmi2WriteOutcome> TestWritePathAsync(CancellationToken cancellationToken)
         {
             var outcome = await ApplyAsync(new Wmi2Change.Performance(PerformanceMode.Balanced), cancellationToken);
-            IsWritePathTested = outcome.Status is WriteStatus.Applied or WriteStatus.DryRun;
+            IsWritePathTested = outcome.Status == WriteStatus.Applied;
             return outcome;
         }
 

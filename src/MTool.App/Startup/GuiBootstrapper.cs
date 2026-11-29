@@ -353,7 +353,7 @@ internal sealed class GuiBootstrapper : IDisposable
             var control = Wmi2ControlPreview.Current;
             log.Warn($"{Wmi2ControlPreview.Variable}={control}: experimental control writes to memory only (Debug build).");
             var previewControl = new Wmi2ControlWiring(
-                Wmi2ControlPreview.Consent(control), (_, _, _, ct) => Wmi2ControlPreview.OpenAsync(control, ct), PreStateStore.ForWmi2(AppPaths.Root).FilePath);
+                Wmi2ControlPreview.Consent(control), (_, _, _, ct) => Wmi2ControlPreview.OpenAsync(control, ct), AppPaths.Shown(PreStateStore.ForWmi2(AppPaths.Root).FilePath));
             ShowReportsOnly(
                 app, instance, log, WmiProbe.UnsupportedMessage(WmiInterface.Wmi2), WmiInterface.Wmi2, _ => Wmi2Preview.Opener(preview)(), previewControl);
             return null;
@@ -404,7 +404,7 @@ internal sealed class GuiBootstrapper : IDisposable
     private static Wmi2ControlWiring Wmi2Control(LoadedSettings settings, FileLog log) => new(
         new SettingsWmi2Consent(settings.Store, settings.Settings),
         (gate, list, firmware, ct) => Wmi2ControlSource.OpenAsync(firmware, list, AppPaths.Root, gate, log, ct),
-        PreStateStore.ForWmi2(AppPaths.Root).FilePath);
+        AppPaths.Shown(PreStateStore.ForWmi2(AppPaths.Root).FilePath));
 
     /// <summary>
     /// The report actions in a window of their own, until it is closed: no gateway, no port, no tray (a

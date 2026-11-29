@@ -322,15 +322,15 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task In_dry_run_the_write_path_test_is_not_needed_and_the_write_goes_on()
+    public async Task A_dry_run_write_path_test_has_not_passed_so_the_write_does_not_go_on()
     {
+        // Experimental control never runs dry (15c-8); only the Debug preview answers DryRun, and it is shown as such.
         _control.TestOutcome = new Wmi2WriteOutcome(WriteStatus.DryRun, 0xD2, 0xC1, new RegisterWrite(0xD2, 0xC1));
-        _control.ApplyOutcome = change => new Wmi2WriteOutcome(WriteStatus.DryRun, change.Register, 0x00, new RegisterWrite(change.Register, 0x01));
         var controls = await OpenAsync();
 
         await controls.SetFanModeCommand.ExecuteAsync(Wmi2FanMode.Silent);
 
-        _control.Calls.Should().Equal("test", $"apply {new Wmi2Change.FanMode(Wmi2FanMode.Silent)}");
+        _control.Calls.Should().Equal("test");
         controls.Result.Should().Be(Strings.Wmi2_OutcomeDryRun);
     }
 

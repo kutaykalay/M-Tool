@@ -924,11 +924,11 @@
   </data>
   <data name="Wmi2_ProblemPreStateUnreadable" xml:space="preserve">
     <value>{0} cannot be read, and M-Tool never writes over it, so nothing was written. Move the file to another folder (keep it: it holds the values from before M-Tool), then try again.</value>
-    <comment>SAFETY. Result of an experimental write: the saved snapshot file is unreadable. {0}: its full path. Say to move it elsewhere and keep it, then try again.</comment>
+    <comment>SAFETY. Result of an experimental write: the saved snapshot file is unreadable. {0}: its path as %AppData%\M-Tool\file name (no user name). Say to move it elsewhere and keep it, then try again.</comment>
   </data>
   <data name="Wmi2_ProblemPreStateOtherFirmware" xml:space="preserve">
     <value>{0} was saved under another firmware (before a BIOS update), so nothing was written. Move the file to another folder, then try again: M-Tool then saves the current values.</value>
-    <comment>SAFETY. Result of an experimental write: the saved snapshot file belongs to another firmware. {0}: its full path. Say to move it elsewhere, then try again, and that M-Tool then saves the current values.</comment>
+    <comment>SAFETY. Result of an experimental write: the saved snapshot file belongs to another firmware. {0}: its path as %AppData%\M-Tool\file name (no user name). Say to move it elsewhere, then try again, and that M-Tool then saves the current values.</comment>
   </data>
   <data name="Wmi2_ProblemUnreachable" xml:space="preserve">
     <value>The laptop could not be reached (sleep, or busy). Nothing changed; try again.</value>

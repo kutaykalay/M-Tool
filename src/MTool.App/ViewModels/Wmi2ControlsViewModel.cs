@@ -68,7 +68,7 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
     private bool _turnedOff; // the user turned control off in this session: it does not open by itself again
 
     /// <param name="openControl">Opens control for the consented firmware; it runs off the UI thread.</param>
-    /// <param name="preStatePath">The "before M-Tool" snapshot file, named when it is the problem.</param>
+    /// <param name="preStatePath">The "before M-Tool" snapshot file as shown (%AppData%, no user name), named when it is the problem.</param>
     /// <param name="journal">The session's record of writes for "Send EC data" (15c-6); in memory only.</param>
     public Wmi2ControlsViewModel(
         Wmi2LiveViewModel live, Func<string, CancellationToken, Task<Wmi2ControlOpening>> openControl, IConfirm confirm,
@@ -397,7 +397,7 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
             if (!control.IsWritePathTested)
             {
                 var test = await control.TestWritePathAsync(_closing.Token);
-                if (test.Status is not (WriteStatus.Applied or WriteStatus.DryRun))
+                if (test.Status != WriteStatus.Applied)
                 {
                     Show(test);
                     return;

@@ -116,6 +116,16 @@ public class Wmi2ControlPreviewTests
     }
 
     [Fact]
+    public async Task A_dry_run_write_path_test_does_not_pass()
+    {
+        using var control = await OpenedAsync(Wmi2ControlPreviewKind.DryRun);
+
+        (await control.TestWritePathAsync(CancellationToken.None)).Status.Should().Be(WriteStatus.DryRun);
+
+        control.IsWritePathTested.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task A_dry_run_revert_writes_nothing_back()
     {
         using var control = await OpenedAsync(Wmi2ControlPreviewKind.DryRun);

@@ -14,7 +14,7 @@ internal sealed record Wmi2RevertText(string Summary, MessageKind Kind, IReadOnl
 /// </summary>
 internal static class Wmi2OutcomeText
 {
-    /// <param name="preStatePath">The "before M-Tool" snapshot file, named when it is the problem.</param>
+    /// <param name="preStatePath">The "before M-Tool" snapshot file as shown (%AppData%, no user name), named when it is the problem.</param>
     public static string Of(Wmi2WriteOutcome outcome, string preStatePath) => outcome.Status switch
     {
         WriteStatus.Applied => outcome.Write is null ? Strings.Wmi2_OutcomeAlreadySet : Strings.Wmi2_OutcomeApplied,

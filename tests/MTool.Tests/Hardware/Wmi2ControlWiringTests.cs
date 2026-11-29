@@ -49,6 +49,14 @@ public class Wmi2ControlWiringTests
         RepoFiles.Under("src", "*.cs").Select(File.ReadAllText).Should().NotContain(c => c.Contains("SetAccessControl"));
     }
 
+    [Fact]
+    public void Messages_name_the_wmi2_snapshot_without_the_profile_folder()
+    {
+        // The real and the Debug preview wiring both hand the view model the %AppData% form of the path.
+        Regex.Matches(Bootstrapper, @"AppPaths\.Shown\(PreStateStore\.ForWmi2\(AppPaths\.Root\)\.FilePath\)").Should().HaveCount(2);
+        Regex.Matches(Bootstrapper, @"PreStateStore\.ForWmi2\(AppPaths\.Root\)\.FilePath").Should().HaveCount(2, "no other use hands over the full path");
+    }
+
     private static string Bootstrapper => File.ReadAllText(Path.Combine(RepoFiles.Root, "src", "MTool.App", "Startup", "GuiBootstrapper.cs"));
 
     /// <summary>From the signature to the next member at class level (four spaces of indent).</summary>
