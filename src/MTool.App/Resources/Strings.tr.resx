@@ -262,7 +262,7 @@
     <value>Ayarlar okunamadı, değerler eski olabilir ({0}).</value>
   </data>
   <data name="Controls_PortUnread" xml:space="preserve">
-    <value>Cooler Boost ve şarj limiti okunamadı; ayrıntı log'da.</value>
+    <value>Cooler Boost ve şarj limiti okunamadı; ayrıntılar günlükte.</value>
   </data>
   <data name="Controls_NothingToReapply" xml:space="preserve">
     <value>Yeniden uygulanacak bir şey yok.</value>
@@ -337,7 +337,7 @@
     <value>Kullanım:</value>
   </data>
   <data name="Cli_UsageGui" xml:space="preserve">
-    <value>  M-Tool.exe [{0}]   (GUI; --tray ile yalnızca tepside)</value>
+    <value>  M-Tool.exe [{0}]   (pencere; --tray ile yalnızca tepside)</value>
   </data>
   <data name="Cli_UsageReport" xml:space="preserve">
     <value>  M-Tool.exe --report [--wmi2]   (başka bir MSI modeli için rapor; yalnızca okur; --wmi2: yeni modellerde ham WMI2 paketleri)</value>
@@ -406,7 +406,7 @@
     <value>Klasör ya da tarayıcı açılamadı. Ayrıntılar günlük dosyasında.</value>
   </data>
   <data name="Report_Wmi2Confirm" xml:space="preserve">
-    <value>Ham WMI2 cevaplarıyla birlikte cihaz raporu oluşturulsun mu?&#10;&#10;M-Tool yalnızca okur. Bu dizüstünün sabit bir Get_* WMI2 yöntemleri listesini bir kez çağırır. Dizüstüne hiçbir şey yazılmaz, hiçbir şey değiştirilmez.&#10;&#10;report.txt'ye MSI'ın ham WMI2 cevapları hex bayt olarak girer. M-Tool bunları filtreleyemez. Rapor herkese açık bir GitHub issue'suna eklenir; göndermeden önce report.txt'ye göz atın.</value>
+    <value>Ham WMI2 cevaplarıyla birlikte cihaz raporu oluşturulsun mu?&#10;&#10;M-Tool yalnızca okur. Bu dizüstünde sabit bir listedeki Get_* WMI2 yöntemlerini bir kez çağırır. Dizüstüne hiçbir şey yazılmaz, hiçbir şey değiştirilmez.&#10;&#10;report.txt'ye MSI'ın ham WMI2 cevapları hex bayt olarak girer. M-Tool bunları filtreleyemez. Rapor herkese açık bir GitHub issue'suna eklenir; göndermeden önce report.txt'ye göz atın.</value>
   </data>
   <data name="Report_SendEcData" xml:space="preserve">
     <value>EC verisini gönder (config için)</value>
@@ -439,13 +439,13 @@
     <value>Bakmadım</value>
   </data>
   <data name="Submit_Wmi2Confirm" xml:space="preserve">
-    <value>Gönderim için bu laptopun WMI2 verisi okunsun mu?&#10;&#10;M-Tool yalnızca okur. Bu laptopun sabit bir Get_* WMI2 yöntemleri listesini bir kez çağırır. Laptopa hiçbir şey yazılmaz, hiçbir şey değiştirilmez.&#10;&#10;Henüz hiçbir şey gönderilmez: önce metnin tamamını görürsünüz, göndermeye siz karar verirsiniz.</value>
+    <value>Gönderim için bu dizüstünün WMI2 verisi okunsun mu?&#10;&#10;M-Tool yalnızca okur. Bu dizüstünde sabit bir listedeki Get_* WMI2 yöntemlerini bir kez çağırır. Dizüstüne hiçbir şey yazılmaz, hiçbir şey değiştirilmez.&#10;&#10;Henüz hiçbir şey gönderilmez: önce metnin tamamını görürsünüz, göndermeye siz karar verirsiniz.</value>
   </data>
   <data name="Submit_Sent" xml:space="preserve">
     <value>Gönderildi, teşekkürler.</value>
   </data>
   <data name="Submit_Duplicate" xml:space="preserve">
-    <value>Bu laptopun verisi zaten gelmiş, teşekkürler.</value>
+    <value>Bu dizüstünün verisi zaten gelmiş, teşekkürler.</value>
   </data>
   <data name="Submit_Record" xml:space="preserve">
     <value>Kayıt: {0}.</value>
@@ -472,7 +472,7 @@
     <value>M-Tool: cihaz raporları</value>
   </data>
   <data name="ReportOnly_Help" xml:space="preserve">
-    <value>Yine de yardımcı olabilirsiniz: bu laptopun verisini gönderin, M-Tool onu öğrensin.</value>
+    <value>Yine de yardımcı olabilirsiniz: bu dizüstünün verisini gönderin, M-Tool onu öğrensin.</value>
   </data>
   <data name="Chart_Name" xml:space="preserve">
     <value>{0} fan eğrisi</value>
@@ -502,7 +502,7 @@
     <value>Yavaşlar</value>
   </data>
   <data name="Wmi2_Confirm" xml:space="preserve">
-    <value>Bu dizüstünün canlı değerleri gösterilsin mi?&#10;&#10;M-Tool yalnızca okur. Bu pencere açıkken bu dizüstünün sabit bir Get_* WMI2 yöntemleri listesini en sık 2 saniyede bir çağırır. Dizüstüne hiçbir şey yazılmaz, hiçbir şey değiştirilmez.&#10;&#10;Değerler deneyseldir: M-Tool bu modelde doğrulanmadı, değerler yanlış olabilir. Bunlara güvenmeden önce MSI Center ya da HWiNFO ile karşılaştırın.</value>
+    <value>Bu dizüstünün canlı değerleri gösterilsin mi?&#10;&#10;M-Tool yalnızca okur. Bu pencere açıkken bu dizüstünde sabit bir listedeki Get_* WMI2 yöntemlerini en sık 2 saniyede bir çağırır. Dizüstüne hiçbir şey yazılmaz, hiçbir şey değiştirilmez.&#10;&#10;Değerler deneyseldir: M-Tool bu modelde doğrulanmadı, değerler yanlış olabilir. Bunlara güvenmeden önce MSI Center ya da HWiNFO ile karşılaştırın.</value>
   </data>
   <data name="Wmi2_SectionTitle" xml:space="preserve">
     <value>Canlı değerler (deneysel)</value>
@@ -628,7 +628,7 @@
     <value>Deneysel kontrolü açtığınızdan beri firmware değişti (BIOS güncellemesi). Devam etmek için yeniden açın.</value>
   </data>
   <data name="Wmi2_ControlNotWmi2" xml:space="preserve">
-    <value>Dizüstü bir WMI2 dizüstüsü olarak yanıt vermedi, bu yüzden deneysel kontrol açılmadı.</value>
+    <value>Dizüstü WMI2'li bir dizüstü gibi yanıt vermedi, bu yüzden deneysel kontrol açılmadı.</value>
   </data>
   <data name="Wmi2_ControlFirmwareUnreadable" xml:space="preserve">
     <value>Firmware okunamadı, bu yüzden deneysel kontrol açılmadı.</value>
@@ -637,7 +637,7 @@
     <value>Deneysel kontrol açılamadı. Değerler okunmaya devam ediyor.</value>
   </data>
   <data name="Wmi2_ControlLayout" xml:space="preserve">
-    <value>Bu dizüstü, M-Tool'un beklemediği değerler içeriyor ({0}); bu yüzden bu oturumda her yazma kapalı.</value>
+    <value>Bu dizüstünde M-Tool'un beklemediği değerler var ({0}); bu yüzden bu oturumda her yazma kapalı.</value>
   </data>
   <data name="Wmi2_ConsentNotSaved" xml:space="preserve">
     <value>Ayar settings.json'a kaydedilemedi; değişiklik yalnızca bu oturumda geçerli.</value>
@@ -673,7 +673,7 @@
     <value>Bu değere bu modelde izin verilmiyor. Hiçbir şey yazılmadı.</value>
   </data>
   <data name="Wmi2_RefusedOutsideLayout" xml:space="preserve">
-    <value>Register, M-Tool'un beklemediği bir değer içeriyor. Hiçbir şey yazılmadı.</value>
+    <value>Register'da M-Tool'un beklemediği bir değer var. Hiçbir şey yazılmadı.</value>
   </data>
   <data name="Wmi2_RefusedListInvalid" xml:space="preserve">
     <value>msi-ec listesi kontrolden geçemedi, bu yüzden her yazma kapalı.</value>
@@ -685,7 +685,7 @@
     <value>Yazma testi geçilemedi, bu yüzden hiçbir şey değiştirilmedi.</value>
   </data>
   <data name="Wmi2_RefusedNotWmi2Only" xml:space="preserve">
-    <value>Dizüstü artık yalnızca WMI2 olan bir dizüstü olarak yanıt vermiyor. Hiçbir şey yazılmadı.</value>
+    <value>Dizüstü artık yalnızca WMI2'li bir dizüstü gibi yanıt vermiyor. Hiçbir şey yazılmadı.</value>
   </data>
   <data name="Wmi2_RefusedNoPreState" xml:space="preserve">
     <value>M-Tool öncesine ait kayıtlı değer henüz yok. Geri yazılacak bir şey yok.</value>
@@ -778,7 +778,7 @@
     <value>Günlük klasörünü aç</value>
   </data>
   <data name="About_DeviceHeader" xml:space="preserve">
-    <value>Bu laptop</value>
+    <value>Bu dizüstü</value>
   </data>
   <data name="About_Copy" xml:space="preserve">
     <value>Kopyala</value>
@@ -811,7 +811,7 @@
     <value>Windows</value>
   </data>
   <data name="About_Device_Firmware" xml:space="preserve">
-    <value>EC yazılımı</value>
+    <value>EC firmware</value>
   </data>
   <data name="About_Device_Record" xml:space="preserve">
     <value>Cihaz kaydı</value>
@@ -856,7 +856,7 @@
     <value>M-Tool açılırken bir kez denetle</value>
   </data>
   <data name="About_AutoCheckNote" xml:space="preserve">
-    <value>Yalnızca GitHub'dan sürüm listesi istenir; sizinle ya da bu laptopla ilgili hiçbir şey gönderilmez. M-Tool kendini güncellemez: yeni sürüm, sürüm sayfasından indirilir.</value>
+    <value>M-Tool yalnızca GitHub'dan sürüm listesini ister; sizinle ya da bu dizüstüyle ilgili hiçbir şey göndermez. Kendini güncellemez: yeni sürümü sürüm sayfasından siz indirirsiniz.</value>
   </data>
   <data name="About_OpenReleasePage" xml:space="preserve">
     <value>Sürüm sayfası</value>

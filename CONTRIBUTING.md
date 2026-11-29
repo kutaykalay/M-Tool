@@ -6,14 +6,14 @@ The most useful help is a device report from an MSI laptop M-Tool does not suppo
 "How to help" in the [README](README.md#how-to-help). A report only reads; it never writes to the
 embedded controller (EC).
 
-There are two ways. **Send EC data (for a config)** (in the tray menu, or in the window M-Tool
-opens on a laptop it cannot control yet) shows the exact text first and,
-if the owner agrees, sends it to the M-Tool server, which keeps it as an issue in a private
-repository (what is and is not sent: [README](README.md#what-send-ec-data-sends)). The other way
-is **Create device report** and **Send report (GitHub)**, which attaches a zip that also holds the
-DSDT.
+There are two ways to send one. **Send EC data (for a config)**, in the tray menu or in the window
+M-Tool opens on a laptop it cannot control yet, shows the exact text first. If the owner agrees,
+it sends the text to the M-Tool server, which keeps it as an issue in a private repository. The
+[README](README.md#what-send-ec-data-sends) lists what is and is not sent. The other way is
+**Create device report** and then **Send report (GitHub)**, which attaches a zip that also holds
+the DSDT.
 
-Data that arrives is a hint, not proof. No model record is created from it automatically. Every
+Data that arrives is only a hint. No model record is created from it automatically. Every
 submission is labelled `unverified`, and a record is added only after the checks below: a draft
 record, then read verification against the laptop's DSDT and the owner's confirmation.
 
@@ -107,7 +107,7 @@ The record becomes `readVerified` when all of these hold:
 ### 3. Write verification
 
 The release exe cannot write on any model but the verified ones, and it has no switch for it.
-Write tests run on a **separate verification build** made for one laptop:
+Write tests run on a separate verification build made for one laptop:
 
 - It can write only on that one record and firmware; everything else works as in the release.
 - It is built from a branch, given only to that owner with its SHA-256, and never published as a
@@ -167,9 +167,9 @@ and `src/MTool.Core/Resources/CoreStrings.<language>.resx` (settings, fan rules,
 The English files (`Strings.resx`, `CoreStrings.resx`) are the source: each text has a comment
 that says where it appears and what its placeholders hold.
 
-- **Correcting a language:** change the value in that language's files and open a pull request.
+- To correct a language, change the value in that language's files and open a pull request.
   A native speaker's review removes the "machine-translated" label in the README.
-- **Adding a language:** copy both English files to `<language>.resx` names, translate the values,
+- To add a language, copy both English files to `<language>.resx` names, translate the values,
   and add the language to `SupportedLanguages` (`src/MTool.Core/Localization/SupportedLanguages.cs`)
   and `SatelliteResourceLanguages` (`src/MTool.App/MTool.App.csproj`). The tests check that every
   key is there and every value formats.

@@ -1139,7 +1139,7 @@
     <comment>About tab check box: an automatic check a minute after M-Tool starts. Off by default.</comment>
   </data>
   <data name="About_AutoCheckNote" xml:space="preserve">
-    <value>Only GitHub's list of releases is asked for; nothing about you or this laptop is sent. M-Tool never updates itself: the new version is downloaded from its release page.</value>
+    <value>M-Tool only asks GitHub for its list of releases and sends nothing about you or this laptop. It never updates itself: you download the new version from its release page.</value>
     <comment>Small note under the update check box.</comment>
   </data>
   <data name="About_OpenReleasePage" xml:space="preserve">

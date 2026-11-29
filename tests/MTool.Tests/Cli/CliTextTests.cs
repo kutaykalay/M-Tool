@@ -38,7 +38,7 @@ public sealed class CliTextTests
         using var _ = TestCulture.Use("tr");
 
         CliText.Usage().Should().Be(
-            $"Kullanım:{NewLine}  M-Tool.exe [--tray]   (GUI; --tray ile yalnızca tepside){NewLine}  M-Tool.exe --dump{NewLine}" +
+            $"Kullanım:{NewLine}  M-Tool.exe [--tray]   (pencere; --tray ile yalnızca tepside){NewLine}  M-Tool.exe --dump{NewLine}" +
             $"  M-Tool.exe --report [--wmi2]   (başka bir MSI modeli için rapor; yalnızca okur; --wmi2: yeni modellerde ham WMI2 paketleri){NewLine}" +
             $"  M-Tool.exe --watch [saniye]         (salt okuma, yalnızca WMI: 0xF2, 0xF4 ve fan tablolarındaki değişimleri kaydeder, varsayılan 60 sn, en çok 600){NewLine}" +
             "  M-Tool.exe --apply charge <50-100> [--confirm]\n" +

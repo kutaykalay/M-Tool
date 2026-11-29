@@ -166,7 +166,7 @@
     <value>settings.json açılışta okunamadığı için üzerine yazılmıyor; M-Tool'u yeniden başlatın</value>
   </data>
   <data name="Store_RefuseNewer" xml:space="preserve">
-    <value>settings.json M-Tool'un daha yeni bir sürümüne ait, bu sürüm üzerine yazmıyor; yeni sürümü kurun</value>
+    <value>settings.json M-Tool'un daha yeni bir sürümüne ait, bu yüzden bu sürüm üzerine yazmıyor; yeni sürümü kurun</value>
   </data>
   <data name="Store_CopyKept" xml:space="preserve">
     <value>settings.json dosyasının önceki hali {0} olarak saklandı.</value>

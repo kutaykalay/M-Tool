@@ -458,7 +458,7 @@ public sealed class ControlsViewModelTests : IDisposable
 
         await _controls.RefreshAsync(PortUse.Allowed);
 
-        _status.Message.Should().Be("Cooler Boost ve şarj limiti okunamadı; ayrıntı log'da.");
+        _status.Message.Should().Be("Cooler Boost ve şarj limiti okunamadı; ayrıntılar günlükte.");
         _status.MessageKind.Should().Be(MessageKind.Warning);
     }
 

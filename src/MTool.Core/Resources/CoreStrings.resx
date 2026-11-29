@@ -217,7 +217,7 @@
     <comment>Reason given when a save is refused. It is shown inside Settings_SaveFailed, so it has no final full stop.</comment>
   </data>
   <data name="Store_RefuseNewer" xml:space="preserve">
-    <value>settings.json belongs to a newer version of M-Tool, this version does not overwrite it; install the newer version</value>
+    <value>settings.json belongs to a newer version of M-Tool, so this version does not overwrite it; install the newer version</value>
     <comment>Reason given when a save is refused. It is shown inside Settings_SaveFailed, so it has no final full stop.</comment>
   </data>
   <data name="Store_CopyKept" xml:space="preserve">

@@ -155,7 +155,7 @@ public sealed class SettingsTextLocalizationTests : IDisposable
         using var _ = TestCulture.Use("en"); // ...but the user reads English by the time a save is refused.
         var save = () => store.Save(AppSettings.Default);
 
-        save.Should().Throw<IOException>().WithMessage("settings.json belongs to a newer version of M-Tool, this version does not overwrite it; install the newer version");
+        save.Should().Throw<IOException>().WithMessage("settings.json belongs to a newer version of M-Tool, so this version does not overwrite it; install the newer version");
     }
 
     [Theory]
