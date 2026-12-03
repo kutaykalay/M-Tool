@@ -604,7 +604,7 @@
     <value>Ativar o controle experimental…</value>
   </data>
   <data name="Wmi2_ControlConfirm" xml:space="preserve">
-    <value>Ativar o controle experimental neste notebook?&#10;&#10;O M-Tool poderá alterar o Cooler Boost, o modo de desempenho, o modo da ventoinha (auto ou silencioso) e o limite de carga. O M-Tool não foi testado neste modelo: o msi-ec lista este firmware, mas um valor errado pode fazer as ventoinhas, o desempenho ou a carga se comportarem de forma diferente do esperado.&#10;&#10;O M-Tool só grava quando você muda um botão, verifica cada valor antes e o lê de volta. Antes da primeira alteração, ele salva os valores de antes do M-Tool; "Voltar ao estado anterior ao M-Tool" os grava de volta. O MSI Center também pode definir tudo de novo.&#10;&#10;A pergunta é feita de novo após uma atualização da BIOS.</value>
+    <value>Ativar o controle experimental neste notebook?&#10;&#10;O M-Tool poderá alterar o Cooler Boost, o modo de desempenho, o modo da ventoinha (auto ou silencioso) e o limite de carga. O M-Tool não foi testado neste modelo: o msi-ec lista este firmware, mas um valor errado pode fazer as ventoinhas, o desempenho ou a carga se comportarem de forma diferente do esperado.&#10;&#10;Não há modo de teste: cada botão que você muda é gravado no notebook na hora. O M-Tool verifica cada valor antes e o lê de volta. Antes da primeira alteração, ele salva os valores de antes do M-Tool; "Voltar ao estado anterior ao M-Tool" os grava de volta. O MSI Center também pode definir tudo de novo.&#10;&#10;A pergunta é feita de novo após uma atualização da BIOS.</value>
   </data>
   <data name="Wmi2_ControlBand" xml:space="preserve">
     <value>O controle experimental está ativado: o M-Tool só grava quando você muda um botão.</value>

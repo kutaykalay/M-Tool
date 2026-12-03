@@ -604,7 +604,7 @@
     <value>开启实验性控制…</value>
   </data>
   <data name="Wmi2_ControlConfirm" xml:space="preserve">
-    <value>为这台笔记本电脑开启实验性控制？&#10;&#10;之后 M-Tool 可以更改 Cooler Boost、性能模式、风扇模式（自动或静音）和充电上限。M-Tool 尚未在此型号上测试：msi-ec 列出了这个固件，但错误的值可能使风扇、性能或充电的表现与你预期的不同。&#10;&#10;M-Tool 只在你更改开关时写入，会先检查每个值并读回。第一次更改前，它会保存使用 M-Tool 之前的值；"恢复到使用 M-Tool 之前"会把它们写回。MSI Center 也可以重新设置所有内容。&#10;&#10;BIOS 更新后会再次询问。</value>
+    <value>为这台笔记本电脑开启实验性控制？&#10;&#10;之后 M-Tool 可以更改 Cooler Boost、性能模式、风扇模式（自动或静音）和充电上限。M-Tool 尚未在此型号上测试：msi-ec 列出了这个固件，但错误的值可能使风扇、性能或充电的表现与你预期的不同。&#10;&#10;没有试运行：你更改的每个开关都会立即写入笔记本电脑。M-Tool 会先检查每个值并读回。第一次更改前，它会保存使用 M-Tool 之前的值；"恢复到使用 M-Tool 之前"会把它们写回。MSI Center 也可以重新设置所有内容。&#10;&#10;BIOS 更新后会再次询问。</value>
   </data>
   <data name="Wmi2_ControlBand" xml:space="preserve">
     <value>实验性控制已开启：M-Tool 只在你更改开关时写入。</value>

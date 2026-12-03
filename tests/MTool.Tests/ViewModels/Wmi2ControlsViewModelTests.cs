@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Time.Testing;
 using MTool.App.Hardware;
 using MTool.App.Resources;
@@ -176,6 +177,15 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     public void The_question_names_the_risks_and_the_way_back()
     {
         Strings.Wmi2_ControlConfirm.Should().Contain(Strings.Wmi2_ControlRevert).And.Contain("MSI Center").And.Contain("BIOS");
+    }
+
+    [Fact]
+    public void The_question_says_a_change_is_written_at_once_with_no_trial_run()
+    {
+        // The consent is the permission to write (dryRun no longer applies), so the question must say so.
+        var english = Strings.ResourceManager.GetString(nameof(Strings.Wmi2_ControlConfirm), CultureInfo.InvariantCulture);
+
+        english.Should().Contain("no trial run").And.Contain("written to the laptop at once");
     }
 
     [Fact]

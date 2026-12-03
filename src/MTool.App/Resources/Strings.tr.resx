@@ -604,7 +604,7 @@
     <value>Deneysel kontrolü aç…</value>
   </data>
   <data name="Wmi2_ControlConfirm" xml:space="preserve">
-    <value>Bu dizüstü için deneysel kontrol açılsın mı?&#10;&#10;M-Tool bundan sonra Cooler Boost'u, performans modunu, fan modunu (otomatik ya da sessiz) ve şarj limitini değiştirebilir. M-Tool bu modelde test edilmedi: msi-ec bu firmware'i listeliyor, ama yanlış bir değer fanların, performansın ya da şarjın beklediğinizden farklı davranmasına yol açabilir.&#10;&#10;M-Tool yalnızca siz bir anahtarı değiştirdiğinizde yazar, her değeri önce kontrol eder ve geri okur. İlk değişiklikten önce M-Tool öncesindeki değerleri kaydeder; "M-Tool öncesine dön" bunları geri yazar. MSI Center da her şeyi yeniden ayarlayabilir.&#10;&#10;BIOS güncellemesinden sonra yeniden sorulur.</value>
+    <value>Bu dizüstü için deneysel kontrol açılsın mı?&#10;&#10;M-Tool bundan sonra Cooler Boost'u, performans modunu, fan modunu (otomatik ya da sessiz) ve şarj limitini değiştirebilir. M-Tool bu modelde test edilmedi: msi-ec bu firmware'i listeliyor, ama yanlış bir değer fanların, performansın ya da şarjın beklediğinizden farklı davranmasına yol açabilir.&#10;&#10;Deneme çalıştırması yok: değiştirdiğiniz her anahtar hemen dizüstüne yazılır. M-Tool her değeri önce kontrol eder ve geri okur. İlk değişiklikten önce M-Tool öncesindeki değerleri kaydeder; "M-Tool öncesine dön" bunları geri yazar. MSI Center da her şeyi yeniden ayarlayabilir.&#10;&#10;BIOS güncellemesinden sonra yeniden sorulur.</value>
   </data>
   <data name="Wmi2_ControlBand" xml:space="preserve">
     <value>Deneysel kontrol açık: M-Tool yalnızca siz bir anahtarı değiştirdiğinizde yazar.</value>
