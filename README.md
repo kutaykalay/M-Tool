@@ -4,43 +4,43 @@
 
 [![Build](https://github.com/kutaykalay/M-Tool/actions/workflows/build.yml/badge.svg)](https://github.com/kutaykalay/M-Tool/actions/workflows/build.yml)
 
-A small Windows tray app for MSI laptops that sets fan curves, Cooler Boost, the performance mode
-and the battery charge limit. It is one exe with no background service, and today it fully
-controls the MSI P65 Creator 9SE. On newer MSI laptops (WMI2) whose exact firmware is listed by
-msi-ec, you can opt in to [experimental control](#experimental-control-on-msi-ec-models) of
-Cooler Boost, performance mode, fan mode and charge limit. Other MSI laptops are read-only for now
-(see [Supported devices](#supported-devices)).
+M-Tool is a small Windows tray app for MSI laptops. It sets the fan curves, Cooler Boost, the
+performance mode and the battery charge limit. It is one exe with no background service.
 
-> **Status:** beta. Writing has been tested on one laptop and firmware only. Other MSI laptops with
-> WMI1 are read-only, and the values M-Tool shows there are experimental. On MSI laptops with WMI2
-> it shows a few values and, if msi-ec lists the firmware exactly, offers experimental control; see
-> [Supported devices](#supported-devices).
+What it can do depends on the laptop:
+
+- MSI P65 Creator 9SE with EC firmware `16Q4EMS2.107`: full control. Every write was tested by hand
+  on this laptop.
+- Newer MSI laptops (WMI2) whose exact firmware msi-ec lists: opt-in
+  [experimental control](#experimental-control-on-msi-ec-models) of Cooler Boost, the performance
+  mode, the fan mode and the charge limit. Nobody has tried it on one of these laptops yet.
+- Other MSI laptops: read-only. The values M-Tool shows there are not verified.
+
+M-Tool is a beta. It writes to your laptop's embedded controller (EC), and you use it at your own
+risk.
 
 ## Features
 
-- Fan profiles Default (factory), Cool and Silent, for the CPU and GPU fans.
-- Custom fan profiles, up to 10: copy a profile and edit its CPU and GPU curves. The editor keeps
-  every point within safe limits and will not save a curve that cools too little. You can drag the
-  points on a chart beside the number table or move them with the arrow keys.
+On the supported P65:
+
+- Fan profiles Default (factory), Cool and Silent for the CPU and GPU fans, and up to 10 custom
+  profiles. You copy a profile and edit its curves on a chart (drag a point or use the arrow keys)
+  or in a number table. The editor keeps every point within safe limits and will not save a curve
+  that cools too little.
 - Cooler Boost on and off.
 - Performance mode: high, balanced or eco.
-- Charge limit between 50 and 100 %.
-- Keyboard backlight on the P65: off and three steps, on a bar in the main window. The Fn key still
-  works, and the bar follows it while the window is open. M-Tool does not set the backlight again
-  at start-up or after sleep.
-- Separate AC and battery settings (off by default). M-Tool remembers the fan profile and
-  performance mode you pick on AC and on battery, and applies them a few seconds after you plug in
-  or pull out the cable. The charge limit and Cooler Boost stay as they are.
+- Charge limit from 50 to 100 %.
+- Keyboard backlight: off and three steps. The Fn key still works, and the bar follows it while the
+  window is open. M-Tool does not set the backlight again at start-up or after sleep.
+- Separate AC and battery settings (off by default). A few seconds after you plug in or pull out
+  the cable, M-Tool applies the fan profile and performance mode you chose for that power source.
+  The charge limit and Cooler Boost stay as they are.
 - Live temperatures and fan speeds, and a tray menu for quick switching.
-- A settings window (tray **Settings…** or the small button in the main window) with a General tab
-  (start at sign-in, language, AC/battery switching) and an About tab (version, device info with
-  copy, licenses, GitHub, log folder, update check).
 - A band that appears when the laptop no longer holds what you chose, with one-click reapply.
+- A settings window (tray **Settings…** or the small button in the main window): start at sign-in,
+  language and AC/battery switching, plus an About tab with the version, device info, licenses, the
+  log folder and an update check.
 - A command line for dumps and scripted changes.
-- Experimental control on newer MSI laptops (WMI2, opt-in, only if msi-ec lists the firmware
-  exactly): Cooler Boost, performance mode, fan mode (Auto or Silent) and charge limit, with
-  **Back to before M-Tool**. It has not been checked on any of these laptops yet; see
-  [Experimental control on msi-ec models](#experimental-control-on-msi-ec-models).
 
 ## Languages
 
@@ -55,9 +55,9 @@ Cooler Boost, performance mode, fan mode and charge limit. Other MSI laptops are
 | Deutsch (German) | machine-translated, review welcome |
 | Français (French) | machine-translated, review welcome |
 
-M-Tool follows the Windows display language; any other language gets English. Tray menu →
+M-Tool uses the Windows display language, or English if it does not have that one. Tray menu →
 **Language** changes it from the next start. The log is always in English, so a log attached to an
-issue reads the same for everyone. Corrections are welcome: see "Translations" in
+issue reads the same for everyone. To correct a translation, see "Translations" in
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Supported devices
@@ -70,90 +70,145 @@ issue reads the same for everyone. Corrections are welcome: see "Translations" i
 | MSI laptops with WMI2 that msi-ec lists (258 firmware versions) | | WMI2 | experimental, a few values; [help check them](#wmi2-testers-wanted) | experimental, [opt-in](#experimental-control-on-msi-ec-models) |
 | Other MSI laptops with WMI2 (mostly Intel 11th gen and newer) | | WMI2 | experimental, a few values | no |
 
-M-Tool checks the firmware at start-up and only reads if it finds any other firmware. Other MSI
-models use different register layouts, so a wrong write could set a fan to the wrong speed. Each new
-model needs its own map, tested on that laptop. Until then, the values M-Tool shows on it come from
+M-Tool checks the firmware at start-up. On any other firmware it only reads, because other models
+use different register layouts and a wrong write could set a fan to the wrong speed. Each new
+model needs its own map, tested on that laptop. Until then, the values M-Tool shows there come from
 the P65's map and may be wrong.
 
-On a WMI2 laptop M-Tool opens its reports window instead of the app. Once you say Yes, its
-**Live values (experimental)** section reads the temperatures, fan speeds and a few settings
-through MSI's WMI2 `Get_*` methods, about every 2 seconds while the window is on screen. Nothing is
-written unless you turn on [experimental control](#experimental-control-on-msi-ec-models). The EC
-addresses come from other projects and have not been checked with M-Tool on any WMI2 laptop yet,
-so every value is shown with its raw byte and marked *not verified*.
+On a WMI2 laptop M-Tool opens a reports window instead of the app. Its **Live values
+(experimental)** section reads the temperatures, fan speeds and a few settings through MSI's WMI2
+`Get_*` methods once you choose **Show live values** and answer Yes. It reads about every 2 seconds
+while the window is on screen and writes nothing. The EC addresses come from other projects and
+have not been checked on a WMI2 laptop yet, so every value is shown with its raw byte and marked
+*not verified*.
 
 The **msi-ec list** row says whether the Linux [msi-ec](https://github.com/BeardOverflow/msi-ec)
 driver lists your exact EC firmware, only its family (same model, other version), or neither. For
-a listed family M-Tool also names that family's own performance-mode bytes. A band warns while MSI
-software such as MSI Center is running, since it may undo settings. To help check the values, see
-[WMI2 testers wanted](#wmi2-testers-wanted).
+a listed family M-Tool also names that family's performance-mode bytes. A band warns while MSI
+software such as MSI Center is running, because it may undo settings.
+
+## Requirements
+
+- Windows 10 or 11, x64
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
+- Administrator rights (the app asks through UAC)
+- [PawnIO](https://pawnio.eu) (`winget install namazso.PawnIO`), only for Cooler Boost and the
+  charge limit on the P65. Without it M-Tool still opens and hides those two. On other laptops
+  M-Tool reads through MSI's WMI alone.
+
+## Download
+
+Get `M-Tool.exe` from the latest release on the
+[Releases page](https://github.com/kutaykalay/M-Tool/releases) and compare its SHA-256 with the
+one in the release notes:
+
+```
+Get-FileHash .\M-Tool.exe -Algorithm SHA256
+```
+
+Since 0.15.1-beta.1, GitHub Actions builds the release exe from the tagged source. With the
+[GitHub CLI](https://cli.github.com) you can check that the exe came from that build:
+
+```
+gh attestation verify .\M-Tool.exe --repo kutaykalay/M-Tool
+```
+
+The exe is not signed, so SmartScreen may warn on the first start. Choose **More info → Run
+anyway** only if the hash matches.
+
+## Install
+
+1. Put `M-Tool.exe` in a folder and run it. There is no installer, and the exe keeps nothing next to
+   itself.
+2. On the P65 the first start is a **dry run**: M-Tool checks and logs your choices but writes
+   nothing. When the values look right, close M-Tool, set `"dryRun": false` in
+   `%AppData%\M-Tool\settings.json` and start it again.
+3. Optional: tray menu → **Start at sign-in**. M-Tool then starts hidden in the tray when you sign
+   in, without a UAC prompt, and applies your fan profile and performance mode.
+
+Start at sign-in is a Task Scheduler task that runs the exe as administrator from the folder it was
+in when you turned the option on. If you move the exe or start another copy, M-Tool warns you; turn
+the option off and on again from the exe you want to keep. Keep the exe in a folder only
+administrators can change, such as `C:\Program Files\M-Tool`. In Downloads or on the desktop, any
+program you run could replace it.
+
+M-Tool does not touch the EC while the laptop sleeps. A few seconds after waking it applies your
+fan profile and performance mode again. It does not rewrite the charge limit, because the laptop
+keeps it across sleep and restarts.
+
+## Uninstall
+
+1. Tray menu → turn off **Start at sign-in**. This removes the task.
+2. Tray menu → **Exit**, then delete `M-Tool.exe`.
+3. Optional: delete `%AppData%\M-Tool` (settings, logs, dumps). M-Tool writes nothing to the
+   registry.
 
 ## Experimental control on msi-ec models
 
-This section is for MSI laptops that have only the WMI2 interface (no WMI1), where M-Tool otherwise
-opens the reports-only window. Experimental control has not been checked on any of these laptops
-yet.
+This is for MSI laptops that have only the WMI2 interface (no WMI1). Nobody has tried it on one of
+these laptops yet.
 
-M-Tool offers it only when the EC firmware the laptop runs is listed exactly in a built-in entry
-derived from [msi-ec](https://github.com/BeardOverflow/msi-ec). With a family match (same model,
-other version) or no match the laptop stays read-only, and the window says why.
+M-Tool offers it only when the laptop's EC firmware is listed exactly in a built-in list taken from
+[msi-ec](https://github.com/BeardOverflow/msi-ec). With only a family match (same model, other
+version) or no match, the laptop stays read-only and the window says why.
 
-It controls Cooler Boost, the performance mode (the three standard modes), the fan mode (**Auto**
+It can change Cooler Boost, the performance mode (the three standard modes), the fan mode (**Auto**
 or **Silent** only) and the charge limit from 50 to 100 %. It changes nothing else and never
-touches fan curves.
+touches the fan curves.
 
 To turn it on, choose **Show live values** in the reports window, then **Turn on experimental
-control…**. M-Tool lists what it can then change and asks whether to go on; the answer stays **No**
-unless you choose Yes. The consent is stored per firmware in `settings.json`, so from then on
-control opens by itself when live values start. After a firmware change (a BIOS update) M-Tool
-asks again. **Turn off experimental control** forgets the consent and writes nothing.
+control…**. M-Tool lists what it can change and asks whether to go on; the default answer is
+**No**. Your Yes is stored for this firmware in `settings.json`, so control opens by itself the
+next time live values start. After a BIOS update M-Tool asks again. **Turn off experimental
+control** forgets the Yes and writes nothing.
 
-There is no dry run: your Yes is the permission to write. Experimental control ignores `"dryRun"`
-in `settings.json`, so you have nothing to edit by hand.
+How it writes:
 
-Every write is a click of yours. M-Tool never re-applies anything on its own, at start-up, after
-sleep or when the power source changes. It checks each write first and reads it back, and before
-the first change it saves the values the laptop held. **Back to before M-Tool** writes those
-values back. That includes a saved charge limit of 10 to 49 %, which M-Tool itself never sets, so
-you do not need MSI Center to restore it.
+- There is no trial run. Your Yes is the permission to write, and each switch you change is written
+  to the laptop at once. The `"dryRun"` setting does not apply here.
+- Every write is a click of yours. M-Tool never applies anything again by itself: not at start-up,
+  not after sleep, not when the power source changes.
+- M-Tool checks each value first and reads it back.
+- Before the first change it saves the values the laptop held. **Back to before M-Tool** writes
+  them back. That includes a saved charge limit of 10 to 49 %, which M-Tool itself never sets, so
+  you do not need MSI Center to restore it.
 
 A wrong value can make the fans, the performance or the charging behave differently than you
-expect, and the registers have not been tried with M-Tool on most models. If something goes wrong,
-choose **Back to before M-Tool** or set the value again in MSI Center, and open an
-[issue](https://github.com/kutaykalay/M-Tool/issues) with the log from `%AppData%\M-Tool\logs`.
-MSI software that is running may undo what M-Tool sets.
+expect. If that happens, choose **Back to before M-Tool** or set the value again in MSI Center, and
+open an [issue](https://github.com/kutaykalay/M-Tool/issues) with the log from
+`%AppData%\M-Tool\logs`. MSI software that is running may undo what M-Tool sets.
 
-The consent in `settings.json` is not signed. Another program running as the same Windows user
-could write it, and that alone would open control without the question. Every write would still
-need a click of yours, and the exact firmware match and the value checks would still apply.
+The Yes in `settings.json` is not signed. Another program running as the same Windows user could
+write it and open control without the question. Every write would still need your click, and the
+exact firmware match and the value checks would still apply.
 
-To help check it on your model, see "WMI2 volunteer write protocol" in
+To help test it on your model, follow "WMI2 volunteer write protocol" in
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## How to help
 
-If you have another MSI laptop, a read-only report lets M-Tool learn its layout. Nothing is
-written to the EC, and the raw port is never opened. On a laptop M-Tool cannot control yet, it
-opens a small window with the report actions instead of the app.
+If you have another MSI laptop, its data lets M-Tool learn that laptop's layout. Sending it only
+reads: nothing is written to the EC and the raw port is never opened. On a laptop M-Tool cannot
+control yet, M-Tool opens a small window with the report actions instead of the app.
 
 ### Easiest: Send EC data
 
-1. Choose **Send EC data (for a config)**: in the window M-Tool opens on a laptop it cannot
-   control yet, or in the tray menu (right-click the M-Tool icon) on one it can.
-2. M-Tool reads the data, writes nothing to disk, and shows the whole text it would send. The
-   default button is **Don't send**.
+1. Choose **Send EC data (for a config)**. It is in the window M-Tool opens on a laptop it cannot
+   control yet, and in the tray menu (right-click the M-Tool icon) on one it can.
+2. M-Tool reads the data, saves nothing to disk, and shows the whole text it would send. The default
+   button is **Don't send**.
 3. Read the text and choose **Send** if you agree. M-Tool makes one HTTPS request to the M-Tool
    server, which checks the data and stores it as an issue in a private GitHub repository.
 
-On a laptop with WMI2, M-Tool first asks whether it may read the WMI2 data; the default is **No**,
-and with No nothing is read or sent. With Yes, a fixed list of `Get_*` methods runs once (the raw
-packets, and `Get_Data` at twelve fixed EC addresses) and `Set_*` is never called. These methods
-run firmware code that is assumed to have no side effects, which is why this part is opt-in.
+On a WMI2 laptop M-Tool first asks whether it may read the WMI2 data. The default is **No**, and
+with No nothing is read or sent. With Yes, a fixed list of `Get_*` methods runs once (the raw
+packets, and `Get_Data` at twelve fixed EC addresses); `Set_*` is never called. These methods run
+firmware code that is assumed to have no side effects, which is why you have to say Yes.
 
 ### WMI2 testers wanted
 
 M-Tool's WMI2 reading has not run on a real WMI2 laptop yet. If you have one (most MSI laptops
-from Intel 11th gen on), a ten-minute check helps a lot. Nothing in it writes to the laptop. If
+from Intel 11th gen on), a ten-minute check helps a lot, and nothing in it writes to the laptop. If
 your firmware is listed exactly and you also want to try experimental control, follow the
 "WMI2 volunteer write protocol" in [CONTRIBUTING.md](CONTRIBUTING.md) afterwards.
 
@@ -165,19 +220,19 @@ your firmware is listed exactly and you also want to try experimental control, f
    Does the mode's raw value change?
 4. Leave the window open for ten minutes, once with MSI Center running too. Does reading stop
    ("Reading stopped")?
-5. Put the laptop to sleep and wake it: the values should pause and then go on.
+5. Put the laptop to sleep and wake it. The values should pause and then go on.
 6. Choose **Device report (with WMI2)**, then **Send report (GitHub)**. Attach the zip and write
    under "What does M-Tool show?" which tool you compared with and whether each value matched.
    If you would rather not post publicly, **Send EC data** sends the raw values privately instead.
 
 ### More detail: zip and GitHub issue
 
-Use this path to include the ACPI DSDT, or to read the report before you post it.
+Use this way to include the ACPI DSDT, or to read the report before you post it.
 
-1. Right-click the M-Tool tray icon and choose **Create device report**. On a laptop with WMI2,
+1. Right-click the M-Tool tray icon and choose **Create device report**. On a WMI2 laptop,
    **Device report (with WMI2)** also records the raw answers of MSI's WMI2 read methods (`Get_*`
-   only), after M-Tool explains this and asks. From a terminal: `M-Tool.exe --report` (or
-   `--report --wmi2`) as administrator.
+   only), after M-Tool explains this and asks. From a terminal as administrator:
+   `M-Tool.exe --report` (or `--report --wmi2`).
 2. Choose **Send report (GitHub)** in the same menu. It opens a
    [device report issue](https://github.com/kutaykalay/M-Tool/issues/new?template=device-report.yml)
    with the model and firmware filled in. Attach the zip from `%AppData%\M-Tool\reports`;
@@ -186,10 +241,10 @@ Use this path to include the ACPI DSDT, or to read the report before you post it
 The zip holds `report.txt` (the model, BIOS and EC firmware versions, the MSI WMI classes and the
 values M-Tool could read) and `dsdt.aml`, a copy of the laptop's ACPI DSDT table. M-Tool does not
 query the serial number or UUID, and it hides your user and computer names in `report.txt`. The
-DSDT is firmware code written by MSI, not personal data, but it is a binary file M-Tool does not
-filter. With `--wmi2`, `report.txt` also holds MSI's raw WMI2 answers as hex bytes; M-Tool does
-not know what every byte means, so it cannot hide anything in them either. Read `report.txt`
-before you post it.
+DSDT is firmware code written by MSI, not personal data, but M-Tool does not filter this binary
+file. With `--wmi2`, `report.txt` also holds MSI's raw WMI2 answers as hex bytes. M-Tool does not
+know what every byte means, so it cannot hide anything in them either. Read `report.txt` before you
+post it.
 
 ### What "Send EC data" sends
 
@@ -204,11 +259,11 @@ Sent:
 - the EC firmware version and date, the matching record, and the register numbers and values of
   the WMI1 fields M-Tool could read (live sensor values included);
 - on a WMI2 laptop, only if you said Yes: the raw `Get_*` answers;
-- after experimental control wrote in this session: the firmware, the four bytes the layout check
+- if experimental control wrote in this session: the firmware, the four bytes the layout check
   read, each write (the byte before, the byte written, whether it read back; at most 20), and
-  your answer for each switch you changed (**Worked**, **Didn't work**, **Didn't check**; a
-  question you skip sends nothing). This record is kept in memory only and is gone once M-Tool
-  closes.
+  your answer for each switch you changed (**Worked**, **Didn't work** or **Didn't check**; a
+  question you skip sends nothing). M-Tool keeps this record in memory only, and it is gone once
+  M-Tool closes.
 
 Not sent:
 
@@ -220,75 +275,19 @@ Not sent:
 - the DSDT, error messages and file paths;
 - MAC address, disk and network information.
 
-Your IP address reaches Cloudflare, which hosts the server. The server does not store it; it keeps
+Your IP address reaches Cloudflare, which hosts the server. The server does not store it. It keeps
 a hash of it for one minute, only to limit how often data is sent: 3 times a minute per address and
 100 records a day in total. Data already received for the same model, firmware and BIOS is not
 stored again.
 
-Received data is only a hint. Nothing becomes a model record automatically: every submission
-is labelled `unverified`, and writing on a new model needs its owner to test each write step by step
-on their laptop. How that works is in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Requirements
-
-- Windows 10 or 11, x64
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
-- Administrator rights (the app asks through UAC)
-- [PawnIO](https://pawnio.eu) (`winget install namazso.PawnIO`), only for Cooler Boost and the
-  charge limit on the supported P65. Without it M-Tool still opens, with those two hidden; elsewhere
-  it reads through MSI's WMI alone
-
-## Download
-
-Get `M-Tool.exe` from the latest release on the
-[Releases page](https://github.com/kutaykalay/M-Tool/releases) and compare its SHA-256 with the
-one in the release notes:
-
-```
-Get-FileHash .\M-Tool.exe -Algorithm SHA256
-```
-
-From 0.15.1-beta.1 on, the release exe is built by GitHub Actions from the tagged source. With the
-[GitHub CLI](https://cli.github.com) you can check that it came from that build:
-
-```
-gh attestation verify .\M-Tool.exe --repo kutaykalay/M-Tool
-```
-
-The exe is not signed, so SmartScreen may warn on the first start. Choose **More info → Run
-anyway** only if the hash matches.
-
-## Install
-
-1. Put `M-Tool.exe` in a folder and run it. There is no installer, and the exe keeps nothing next to
-   itself.
-2. The first start is a **dry run**: M-Tool checks and logs your choices but writes nothing. When
-   the values look right, close M-Tool, set `"dryRun": false` in
-   `%AppData%\M-Tool\settings.json` and start it again.
-3. Optional: tray menu → **Start at sign-in**. M-Tool then starts hidden in the tray when you sign
-   in, without a UAC prompt, and applies your fan profile and performance mode.
-
-Start at sign-in uses a Task Scheduler task that runs the exe as administrator, from the folder it
-was in when you turned the option on. If you move the exe or start another copy, M-Tool shows a
-warning; turn the option off and on again from the exe you want to keep. Because the task runs
-the exe as administrator, keep it in a folder only administrators can change, such as
-`C:\Program Files\M-Tool`: in Downloads or on the desktop, any program you run could swap it.
-
-M-Tool does not touch the EC while the laptop sleeps. A few seconds after waking it applies your
-fan profile and performance mode again. The charge limit is not rewritten automatically; the
-laptop keeps it across sleep and restarts.
-
-## Uninstall
-
-1. Tray menu → turn off **Start at sign-in**; this removes the task.
-2. Tray menu → **Exit**, then delete `M-Tool.exe`.
-3. Optional: delete `%AppData%\M-Tool` (settings, logs, dumps). M-Tool writes nothing to the
-   registry.
+Received data is only a hint. Nothing becomes a model record automatically: every submission is
+labelled `unverified`, and writing on a new model needs its owner to test each write step by step
+on their laptop. [CONTRIBUTING.md](CONTRIBUTING.md) explains how.
 
 ## How it works
 
 - Almost everything goes through MSI's own WMI interface, which uses Windows' EC driver.
-- Only Cooler Boost and the charge limit have no WMI field. Those two registers are read and written
+- Cooler Boost and the charge limit have no WMI field. M-Tool reads and writes those two registers
   through PawnIO, and only when you change them.
 - Every write passes one gate:
   - firmware check
@@ -301,34 +300,32 @@ laptop keeps it across sleep and restarts.
 - M-Tool goes online in only two places, and only when you ask:
   - **Send EC data** (tray menu, or the window M-Tool opens on a laptop it cannot control yet),
     after you have seen exactly what is sent.
-  - **Check for updates** (Settings › About): one request for GitHub's list of releases. Nothing about
-    you or the laptop is sent. "Check once when M-Tool starts" is off unless you turn it on. M-Tool
-    never downloads or replaces itself; a newer version is only named, with a link to its release page.
+  - **Check for updates** (Settings › About): one request for GitHub's list of releases, with
+    nothing about you or the laptop. "Check once when M-Tool starts" is off unless you turn it on.
+    M-Tool never downloads or replaces itself; it only names a newer version and links to its
+    release page.
 
 ## FAQ
 
 ### Is M-Tool an MSI Center alternative?
 
-For the fan and power settings, yes. M-Tool sets fan curves, Cooler Boost, the performance mode,
-the battery charge limit and the keyboard backlight, from a single exe with no background service.
-It does not replace the rest of MSI Center or Dragon Center, such as driver updates, RGB lighting
-or the GPU switch. Today it controls one model, the MSI P65 Creator 9SE; see the next question.
+For the fan and power settings, yes: fan curves, Cooler Boost, the performance mode, the battery
+charge limit and the keyboard backlight, from a single exe with no background service. It does not
+replace the rest of MSI Center or Dragon Center, such as driver updates, RGB lighting or the GPU
+switch. Today it fully controls one model, the MSI P65 Creator 9SE.
 
 ### Does it work on my MSI laptop?
 
-M-Tool fully supports the MSI P65 Creator 9SE with EC firmware `16Q4EMS2.107`, because every
-write was tested by hand on that laptop. On a newer MSI laptop with WMI2 whose firmware msi-ec lists
-exactly, you can turn on [experimental control](#experimental-control-on-msi-ec-models) of Cooler
-Boost, the performance mode, the fan mode and the charge limit; it has not been checked on those
-laptops yet. Other MSI laptops are read-only, and the values M-Tool shows are not verified yet; see
-[Supported devices](#supported-devices). Sending your laptop's
-data with **Send EC data** is how a new model gets added.
+See the list at the top and [Supported devices](#supported-devices). In short: the P65 Creator 9SE
+with firmware `16Q4EMS2.107` is fully supported, a WMI2 laptop whose firmware msi-ec lists exactly
+can use experimental control, and every other MSI laptop is read-only. Sending your laptop's data
+with **Send EC data** is how a new model gets added.
 
 ### Can I set a battery charge limit on an MSI laptop without MSI Center?
 
-On the supported P65, yes: M-Tool sets it between 50 and 100 % and the laptop keeps it across sleep
-and restarts. It needs [PawnIO](https://pawnio.eu), because the charge limit has no field in MSI's
-WMI interface. On a WMI2 laptop that msi-ec lists exactly, experimental control sets it between 50
+On the P65, yes: M-Tool sets it between 50 and 100 % and the laptop keeps it across sleep and
+restarts. It needs [PawnIO](https://pawnio.eu), because MSI's WMI interface has no field for the
+charge limit. On a WMI2 laptop that msi-ec lists exactly, experimental control sets it between 50
 and 100 % too, without PawnIO.
 
 ### Is there a G-Helper for MSI laptops?
@@ -339,12 +336,11 @@ and not affiliated with G-Helper.
 
 ### Is it safe to change fan settings with M-Tool?
 
-Every write goes through one gate: a firmware check, a register whitelist with value rules, a fan
-curve check with a safety floor, and a read-back. On the P65 the first start is a dry run that
-writes nothing. If a write fails, M-Tool restores the factory fan table and stops writing.
-Experimental control on WMI2 laptops writes only after you answer Yes to its risk question and
-only when you change a switch; it never touches fan curves. See
-[How it works](#how-it-works). It is still a beta, and you use it at your own risk.
+Every write goes through the gate in [How it works](#how-it-works). On the P65 the first start is a
+dry run that writes nothing, and if a write fails M-Tool restores the factory fan table and stops
+writing. Experimental control on WMI2 laptops writes only after you answer Yes to its risk question
+and only when you change a switch; it never touches fan curves. M-Tool is still a beta, and you use
+it at your own risk.
 
 ### Does M-Tool send data anywhere?
 
@@ -359,7 +355,7 @@ dotnet test
 dotnet publish src/MTool.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=embedded
 ```
 
-The result is a single `M-Tool.exe` of about 2.4 MB.
+The result is a single `M-Tool.exe` of about 2.7 MB.
 
 ## Command line
 
@@ -379,11 +375,11 @@ Without `--confirm`, `--apply` and `--restore` only show what they would write.
 
 [YAMDCC](https://codeberg.org/Sparronator9999/YAMDCC), the Linux
 [msi-ec](https://github.com/BeardOverflow/msi-ec) driver and
-[GhostDeck](https://github.com/wygodad/ghostdeck) were used as references for the register map,
-the other models' records and the WMI2 reading. Only facts were taken, by hand, except the WMI2
-firmware list, whose firmware strings a script extracts from msi-ec; no code was copied. See
-"Data sources" in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). EC access goes
-through [PawnIO](https://github.com/namazso/PawnIO).
+[GhostDeck](https://github.com/wygodad/ghostdeck) were the references for the register map, the
+other models' records and the WMI2 reading. Only facts were taken, by hand, except the WMI2
+firmware list, whose firmware strings a script extracts from msi-ec. No code was copied. See
+"Data sources" in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). EC access goes through
+[PawnIO](https://github.com/namazso/PawnIO).
 
 ## License
 
