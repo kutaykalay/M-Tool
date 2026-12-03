@@ -3,11 +3,16 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:res="clr-namespace:MTool.App.Resources"
         xmlns:diag="clr-namespace:MTool.Core.Diagnostics;assembly=MTool.Core"
-        Title="{x:Static res:Strings.Submit_PreviewTitle}" Width="640" Height="560" MinWidth="420" MinHeight="440"
+        Title="{x:Static res:Strings.Submit_PreviewTitle}" Width="640" Height="560" MinWidth="500" MinHeight="540"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.Text}"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
     <DockPanel Margin="16,14,16,16">
+        <!-- Docked first so Send and Don't send stay visible at any window size; the text box gives way instead. -->
+        <UniformGrid DockPanel.Dock="Bottom" Rows="1" Margin="0,16,0,0" HorizontalAlignment="Right">
+            <Button x:Name="SendButton" Style="{StaticResource Choice}" MinWidth="120" Content="{x:Static res:Strings.Submit_Send}" Click="OnSendClick" />
+            <Button x:Name="DontSendButton" Style="{StaticResource Choice}" MinWidth="120" Margin="0" Content="{x:Static res:Strings.Submit_DontSend}" IsDefault="True" IsCancel="True" />
+        </UniformGrid>
         <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Submit_PreviewNotice}" TextWrapping="Wrap" Margin="0,0,0,12" />
         <!-- Only after an experimental WMI2 write: one question per switch a write changed; nothing chosen until the user chooses. -->
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12" Visibility="{Binding HasQuestions, Converter={StaticResource BoolToVisible}}">
@@ -61,10 +66,6 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </StackPanel>
-        <UniformGrid DockPanel.Dock="Bottom" Rows="1" Margin="0,16,0,0" HorizontalAlignment="Right">
-            <Button x:Name="SendButton" Style="{StaticResource Choice}" MinWidth="120" Content="{x:Static res:Strings.Submit_Send}" Click="OnSendClick" />
-            <Button x:Name="DontSendButton" Style="{StaticResource Choice}" MinWidth="120" Margin="0" Content="{x:Static res:Strings.Submit_DontSend}" IsDefault="True" IsCancel="True" />
-        </UniformGrid>
         <!-- The text sent on Send is exactly this text: the view model renders it again on every answer. -->
         <TextBox x:Name="PayloadText" Text="{Binding Text, Mode=OneWay}" AutomationProperties.Name="{x:Static res:Strings.Submit_PreviewTitle}" IsReadOnly="True" IsReadOnlyCaretVisible="True" FontFamily="Consolas" FontSize="12"
                  TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
