@@ -16,7 +16,9 @@ There are two ways to send one:
   DSDT.
 
 Data that arrives is only a hint, and no model record is made from it automatically. Every
-submission is labelled `unverified`. A record is added only after the stages below: a draft record,
+submission is labelled `unverified`. When the owner answered the preview's two questions, the
+submission is also labelled `owner-answered`: an answer that the values match HWiNFO or MSI Center
+counts as the owner's comparison, but only together with values that fit the model family. A record is added only after the stages below: a draft record,
 then read verification against the laptop's DSDT and the owner's confirmation.
 
 ## Checking the WMI2 values

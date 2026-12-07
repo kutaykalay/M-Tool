@@ -197,8 +197,16 @@ control yet, M-Tool opens a small window with the report actions instead of the 
    control yet, and in the tray menu (right-click the M-Tool icon) on one it can.
 2. M-Tool reads the data, saves nothing to disk, and shows the whole text it would send. The default
    button is **Don't send**.
-3. Read the text and choose **Send** if you agree. M-Tool makes one HTTPS request to the M-Tool
+3. If the data holds temperatures, the preview shows them and asks two questions: do HWiNFO or MSI
+   Center show about the same, and which performance mode is on now. Your answers help the most:
+   they let a model be checked without anyone having to contact you. A question you skip sends
+   nothing.
+4. Read the text and choose **Send** if you agree. M-Tool makes one HTTPS request to the M-Tool
    server, which checks the data and stores it as an issue in a private GitHub repository.
+
+If Windows has no MSI WMI interface on the laptop (MSI Center was never installed), there is
+nothing to send: M-Tool says so and sends nothing. Install MSI Center once (you can uninstall it
+afterwards), then try again.
 
 On a WMI2 laptop M-Tool first asks whether it may read the WMI2 data. The default is **No**, and
 with No nothing is read or sent. With Yes, a fixed list of `Get_*` methods runs once (the raw
@@ -223,7 +231,8 @@ your firmware is listed exactly and you also want to try experimental control, f
 5. Put the laptop to sleep and wake it. The values should pause and then go on.
 6. Choose **Device report (with WMI2)**, then **Send report (GitHub)**. Attach the zip and write
    under "What does M-Tool show?" which tool you compared with and whether each value matched.
-   If you would rather not post publicly, **Send EC data** sends the raw values privately instead.
+   If you would rather not post publicly, **Send EC data** sends the raw values privately instead;
+   answer its two questions in the preview.
 
 ### More detail: zip and GitHub issue
 
@@ -263,7 +272,10 @@ Sent:
   read, each write (the byte before, the byte written, whether it read back; at most 20), and
   your answer for each switch you changed (**Worked**, **Didn't work** or **Didn't check**; a
   question you skip sends nothing). M-Tool keeps this record in memory only, and it is gone once
-  M-Tool closes.
+  M-Tool closes;
+- your answers to the preview's two questions, if you answered: whether the values match HWiNFO or
+  MSI Center (**About the same**, **Different** or **Didn't check**) and the performance mode you
+  picked.
 
 Not sent:
 
