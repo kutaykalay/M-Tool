@@ -468,6 +468,48 @@
   <data name="Submit_TooLarge" xml:space="preserve">
     <value>Os dados são maiores que o esperado e não foram enviados. Envie o relatório do dispositivo pelo GitHub.</value>
   </data>
+  <data name="Submit_NoData" xml:space="preserve">
+    <value>Este notebook não tem a interface WMI da MSI, então não há dados do EC para enviar. Instale o MSI Center uma vez (você pode desinstalá-lo depois) e envie de novo. Nada foi enviado.</value>
+  </data>
+  <data name="Submit_OwnerIntro" xml:space="preserve">
+    <value>Duas perguntas rápidas ajudam mais. Suas respostas são adicionadas ao texto abaixo; uma pergunta pulada não envia nada.</value>
+  </data>
+  <data name="Submit_OwnerValues" xml:space="preserve">
+    <value>Este relatório leu: {0}</value>
+  </data>
+  <data name="Submit_OwnerFan" xml:space="preserve">
+    <value>ventoinha</value>
+  </data>
+  <data name="Submit_OwnerSensorsQuestion" xml:space="preserve">
+    <value>O HWiNFO ou o MSI Center mostram mais ou menos o mesmo agora (temperaturas com cerca de 3 °C de diferença)?</value>
+  </data>
+  <data name="Submit_OwnerMatches" xml:space="preserve">
+    <value>Mais ou menos igual</value>
+  </data>
+  <data name="Submit_OwnerDiffers" xml:space="preserve">
+    <value>Diferente</value>
+  </data>
+  <data name="Submit_OwnerModeQuestion" xml:space="preserve">
+    <value>Qual modo de desempenho está ativo agora (no MSI Center ou definido pela tecla de atalho)?</value>
+  </data>
+  <data name="Submit_ModeExtreme" xml:space="preserve">
+    <value>Extreme Performance</value>
+  </data>
+  <data name="Submit_ModeBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="Submit_ModeSilent" xml:space="preserve">
+    <value>Silent</value>
+  </data>
+  <data name="Submit_ModeSuperBattery" xml:space="preserve">
+    <value>Super Battery</value>
+  </data>
+  <data name="Submit_ModeOther" xml:space="preserve">
+    <value>Outro</value>
+  </data>
+  <data name="Submit_ModeUnknown" xml:space="preserve">
+    <value>Não sei</value>
+  </data>
   <data name="ReportOnly_Title" xml:space="preserve">
     <value>M-Tool: relatórios do dispositivo</value>
   </data>

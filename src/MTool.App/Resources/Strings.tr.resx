@@ -468,6 +468,48 @@
   <data name="Submit_TooLarge" xml:space="preserve">
     <value>Veri beklenenden büyük, gönderilmedi. Bunun yerine cihaz raporunu GitHub ile gönderin.</value>
   </data>
+  <data name="Submit_NoData" xml:space="preserve">
+    <value>Bu laptopta MSI WMI arayüzü yok, bu yüzden gönderilecek EC verisi yok. MSI Center'ı bir kez kurun (sonra kaldırabilirsiniz), ardından yeniden gönderin. Hiçbir şey gönderilmedi.</value>
+  </data>
+  <data name="Submit_OwnerIntro" xml:space="preserve">
+    <value>En çok iki kısa soru işe yarar. Cevaplarınız aşağıdaki metne eklenir; atladığınız soru hiçbir şey göndermez.</value>
+  </data>
+  <data name="Submit_OwnerValues" xml:space="preserve">
+    <value>Bu raporun okuduğu: {0}</value>
+  </data>
+  <data name="Submit_OwnerFan" xml:space="preserve">
+    <value>fanı</value>
+  </data>
+  <data name="Submit_OwnerSensorsQuestion" xml:space="preserve">
+    <value>HWiNFO ya da MSI Center şu an aşağı yukarı aynı değerleri gösteriyor mu (sıcaklıklar yaklaşık 3 °C içinde)?</value>
+  </data>
+  <data name="Submit_OwnerMatches" xml:space="preserve">
+    <value>Aşağı yukarı aynı</value>
+  </data>
+  <data name="Submit_OwnerDiffers" xml:space="preserve">
+    <value>Farklı</value>
+  </data>
+  <data name="Submit_OwnerModeQuestion" xml:space="preserve">
+    <value>Şu an hangi performans modu açık (MSI Center'da ya da kısayol tuşuyla)?</value>
+  </data>
+  <data name="Submit_ModeExtreme" xml:space="preserve">
+    <value>Extreme Performance</value>
+  </data>
+  <data name="Submit_ModeBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="Submit_ModeSilent" xml:space="preserve">
+    <value>Silent</value>
+  </data>
+  <data name="Submit_ModeSuperBattery" xml:space="preserve">
+    <value>Super Battery</value>
+  </data>
+  <data name="Submit_ModeOther" xml:space="preserve">
+    <value>Başka</value>
+  </data>
+  <data name="Submit_ModeUnknown" xml:space="preserve">
+    <value>Bilmiyorum</value>
+  </data>
   <data name="ReportOnly_Title" xml:space="preserve">
     <value>M-Tool: cihaz raporları</value>
   </data>

@@ -47,10 +47,12 @@ public enum SchemaSignature
 public sealed record MsiSchemaInfo(MofImagePathState MofImagePath, SchemaFileState File, SchemaSignature Signature)
 {
     /// <summary>
-    /// True only when the registry says the value is not there: then the classes cannot appear and
-    /// MSI Center has to be installed once. An unreadable registry says nothing, so it is not "missing".
+    /// True when the registry says the value is not there, or names a file that is gone (MSI Center uninstalled and
+    /// its DLL deleted): then the classes cannot appear and MSI Center has to be installed once. An unreadable
+    /// registry or a file that could not be checked says nothing, so it is not "missing".
     /// </summary>
-    public bool SchemaMissing => MofImagePath == MofImagePathState.NotSet;
+    public bool SchemaMissing => MofImagePath == MofImagePathState.NotSet
+        || (MofImagePath == MofImagePathState.Set && File == SchemaFileState.Missing);
 
     private const string MicroStarSubjectPart = "Micro-Star";
 

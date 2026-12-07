@@ -468,6 +468,48 @@
   <data name="Submit_TooLarge" xml:space="preserve">
     <value>Данные больше ожидаемого и не были отправлены. Отправьте отчёт об устройстве через GitHub.</value>
   </data>
+  <data name="Submit_NoData" xml:space="preserve">
+    <value>На этом ноутбуке нет интерфейса MSI WMI, поэтому отправлять нечего: данных EC нет. Установите MSI Center один раз (потом его можно удалить) и отправьте снова. Ничего не отправлено.</value>
+  </data>
+  <data name="Submit_OwnerIntro" xml:space="preserve">
+    <value>Больше всего помогут два коротких вопроса. Ответы добавляются в текст ниже; пропущенный вопрос ничего не отправляет.</value>
+  </data>
+  <data name="Submit_OwnerValues" xml:space="preserve">
+    <value>Этот отчёт прочитал: {0}</value>
+  </data>
+  <data name="Submit_OwnerFan" xml:space="preserve">
+    <value>вентилятор</value>
+  </data>
+  <data name="Submit_OwnerSensorsQuestion" xml:space="preserve">
+    <value>Показывают ли HWiNFO или MSI Center сейчас примерно то же самое (температуры в пределах около 3 °C)?</value>
+  </data>
+  <data name="Submit_OwnerMatches" xml:space="preserve">
+    <value>Примерно так же</value>
+  </data>
+  <data name="Submit_OwnerDiffers" xml:space="preserve">
+    <value>Иначе</value>
+  </data>
+  <data name="Submit_OwnerModeQuestion" xml:space="preserve">
+    <value>Какой режим производительности включён сейчас (в MSI Center или горячей клавишей)?</value>
+  </data>
+  <data name="Submit_ModeExtreme" xml:space="preserve">
+    <value>Extreme Performance</value>
+  </data>
+  <data name="Submit_ModeBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="Submit_ModeSilent" xml:space="preserve">
+    <value>Silent</value>
+  </data>
+  <data name="Submit_ModeSuperBattery" xml:space="preserve">
+    <value>Super Battery</value>
+  </data>
+  <data name="Submit_ModeOther" xml:space="preserve">
+    <value>Другой</value>
+  </data>
+  <data name="Submit_ModeUnknown" xml:space="preserve">
+    <value>Не знаю</value>
+  </data>
   <data name="ReportOnly_Title" xml:space="preserve">
     <value>M-Tool: отчёты об устройстве</value>
   </data>

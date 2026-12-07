@@ -1,6 +1,7 @@
 using System.Windows.Forms;
 using CommunityToolkit.Mvvm.Input;
 using MTool.App.Reports;
+using MTool.App.Resources;
 using MTool.App.Tray;
 using MTool.App.ViewModels;
 using MTool.Core.Device;
@@ -152,8 +153,25 @@ public sealed class TrayReportItemsTests : IDisposable
 
         await Click(vm, "EC verisini gönder (config için)");
 
-        preview.Shown.Should().ContainSingle().Which.Should().Contain("\"schemaVersion\": 2");
+        preview.Shown.Should().ContainSingle().Which.Should().Contain("\"schemaVersion\": 3");
         _log.Lines.Should().Contain("INFO EC submission: not sent (declined in preview).");
+    }
+
+    /// <summary>
+    /// Plan asama16 16b: with no MSI interface and nothing read there is nothing to check, so nothing is shown or
+    /// sent; the warning says to install MSI Center once.
+    /// </summary>
+    [Fact]
+    public async Task With_no_MSI_interface_the_send_item_sends_nothing_and_says_to_install_MSI_Center()
+    {
+        var preview = new FakeSubmissionPreview { Answer = true };
+        var vm = ViewModel(new FakeReportSources { Wmi = null }, preview);
+
+        await Click(vm, "EC verisini gönder (config için)");
+
+        preview.Shown.Should().BeEmpty();
+        _notifier.Errors.Should().ContainSingle().Which.Message.Should().Be(Strings.Submit_NoData);
+        _log.Lines.Should().Contain("INFO EC submission: not sent, no MSI interface and nothing read.");
     }
 
     [Fact]

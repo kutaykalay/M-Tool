@@ -468,6 +468,48 @@
   <data name="Submit_TooLarge" xml:space="preserve">
     <value>Die Daten sind größer als erwartet und wurden nicht gesendet. Senden Sie stattdessen den Gerätebericht über GitHub.</value>
   </data>
+  <data name="Submit_NoData" xml:space="preserve">
+    <value>Dieser Laptop hat keine MSI-WMI-Schnittstelle, daher gibt es keine EC-Daten zum Senden. Installieren Sie MSI Center einmal (Sie können es danach deinstallieren) und senden Sie dann erneut. Es wurde nichts gesendet.</value>
+  </data>
+  <data name="Submit_OwnerIntro" xml:space="preserve">
+    <value>Zwei kurze Fragen helfen am meisten. Ihre Antworten werden dem Text unten hinzugefügt; eine übersprungene Frage sendet nichts.</value>
+  </data>
+  <data name="Submit_OwnerValues" xml:space="preserve">
+    <value>Dieser Bericht hat gelesen: {0}</value>
+  </data>
+  <data name="Submit_OwnerFan" xml:space="preserve">
+    <value>Lüfter</value>
+  </data>
+  <data name="Submit_OwnerSensorsQuestion" xml:space="preserve">
+    <value>Zeigen HWiNFO oder MSI Center gerade ungefähr dasselbe an (Temperaturen auf etwa 3 °C genau)?</value>
+  </data>
+  <data name="Submit_OwnerMatches" xml:space="preserve">
+    <value>Ungefähr gleich</value>
+  </data>
+  <data name="Submit_OwnerDiffers" xml:space="preserve">
+    <value>Anders</value>
+  </data>
+  <data name="Submit_OwnerModeQuestion" xml:space="preserve">
+    <value>Welcher Leistungsmodus ist gerade aktiv (in MSI Center oder per Tastenkombination gesetzt)?</value>
+  </data>
+  <data name="Submit_ModeExtreme" xml:space="preserve">
+    <value>Extreme Performance</value>
+  </data>
+  <data name="Submit_ModeBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="Submit_ModeSilent" xml:space="preserve">
+    <value>Silent</value>
+  </data>
+  <data name="Submit_ModeSuperBattery" xml:space="preserve">
+    <value>Super Battery</value>
+  </data>
+  <data name="Submit_ModeOther" xml:space="preserve">
+    <value>Anderer</value>
+  </data>
+  <data name="Submit_ModeUnknown" xml:space="preserve">
+    <value>Weiß nicht</value>
+  </data>
   <data name="ReportOnly_Title" xml:space="preserve">
     <value>M-Tool: Geräteberichte</value>
   </data>

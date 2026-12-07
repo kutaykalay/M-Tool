@@ -94,7 +94,20 @@ internal sealed partial class ReportViewModel(
 
             notifier.ShowInfo(AppName, Strings.Submit_Collecting);
             var draft = await OffUiAsync(() => service.CollectForSubmission(withWmi2), "Collecting the EC data");
-            if (draft is null || TooLarge(draft.Render([])))
+            if (draft is null)
+            {
+                return;
+            }
+
+            // Plan asama16 16b: the server opens no issue for such a report, so the user is told what helps instead.
+            if (!draft.HasData)
+            {
+                log.Info("EC submission: not sent, no MSI interface and nothing read.");
+                Warn(Strings.Submit_NoData);
+                return;
+            }
+
+            if (TooLarge(draft.Render([])))
             {
                 return;
             }

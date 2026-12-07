@@ -47,12 +47,15 @@ public sealed class EcSubmissionTests
 
     private static string Json(DeviceReportInput input, params string[] privateWords) => EcSubmission.ToJson(input, privateWords);
 
+    /// <summary>The contract sample's input with the owner's answers (the v3 owner sample is this payload).</summary>
+    internal static string SampleJson(OwnerCheck owner) => EcSubmission.ToJson(Input(), [], owner);
+
     private static JsonElement Parse(string json) => JsonDocument.Parse(json).RootElement;
 
     [Fact]
     public void The_payload_is_byte_for_byte_the_contract_sample()
     {
-        var sample = File.ReadAllText(Path.Combine(RepoFiles.Root, "tests", "MTool.Tests", "Contracts", "ec-submission-v2.sample.json"));
+        var sample = File.ReadAllText(Path.Combine(RepoFiles.Root, "tests", "MTool.Tests", "Contracts", "ec-submission-v3.sample.json"));
 
         Json(Input()).Should().Be(sample.ReplaceLineEndings("\n").TrimEnd('\n'));
     }
@@ -64,7 +67,7 @@ public sealed class EcSubmissionTests
     [Fact]
     public void The_wmi2_payload_is_byte_for_byte_the_wmi2_contract_sample()
     {
-        var sample = File.ReadAllText(Path.Combine(RepoFiles.Root, "tests", "MTool.Tests", "Contracts", "ec-submission-v2-wmi2.sample.json"));
+        var sample = File.ReadAllText(Path.Combine(RepoFiles.Root, "tests", "MTool.Tests", "Contracts", "ec-submission-v3-wmi2.sample.json"));
 
         Json(Wmi2Input()).Should().Be(sample.ReplaceLineEndings("\n").TrimEnd('\n'));
     }

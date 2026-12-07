@@ -3,72 +3,179 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:res="clr-namespace:MTool.App.Resources"
         xmlns:diag="clr-namespace:MTool.Core.Diagnostics;assembly=MTool.Core"
-        Title="{x:Static res:Strings.Submit_PreviewTitle}" Width="640" Height="560" MinWidth="500" MinHeight="540"
+        Title="{x:Static res:Strings.Submit_PreviewTitle}" Width="640" Height="700" MinWidth="500" MinHeight="540"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.Text}"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
     <DockPanel Margin="16,14,16,16">
-        <!-- Docked first so Send and Don't send stay visible at any window size; the text box gives way instead. -->
+        <!-- Docked first so Send and Don't send stay visible at any window size; the body above scrolls instead. -->
         <UniformGrid DockPanel.Dock="Bottom" Rows="1" Margin="0,16,0,0" HorizontalAlignment="Right">
             <Button x:Name="SendButton" Style="{StaticResource Choice}" MinWidth="120" Content="{x:Static res:Strings.Submit_Send}" Click="OnSendClick" />
             <Button x:Name="DontSendButton" Style="{StaticResource Choice}" MinWidth="120" Margin="0" Content="{x:Static res:Strings.Submit_DontSend}" IsDefault="True" IsCancel="True" />
         </UniformGrid>
-        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Submit_PreviewNotice}" TextWrapping="Wrap" Margin="0,0,0,12" />
-        <!-- Only after an experimental WMI2 write: one question per switch a write changed; nothing chosen until the user chooses. -->
-        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12" Visibility="{Binding HasQuestions, Converter={StaticResource BoolToVisible}}">
-            <TextBlock Text="{x:Static res:Strings.Submit_FeedbackIntro}" TextWrapping="Wrap" Margin="0,0,0,8" />
-            <ItemsControl ItemsSource="{Binding Questions}" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Grid Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" MinWidth="120" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
-                            <Button Grid.Column="1" Style="{StaticResource Choice}" MinWidth="96" Content="{x:Static res:Strings.Submit_FeedbackWorked}"
-                                    ToolTip="{x:Static res:Strings.Submit_FeedbackWorked}"
-                                    AutomationProperties.HelpText="{Binding Label}"
-                                    Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:Wmi2FeatureAnswer.Worked}">
-                                <Button.Tag>
-                                    <MultiBinding Converter="{StaticResource Equal}">
-                                        <Binding Path="Answer" />
-                                        <Binding Source="{x:Static diag:Wmi2FeatureAnswer.Worked}" />
-                                    </MultiBinding>
-                                </Button.Tag>
-                            </Button>
-                            <Button Grid.Column="2" Style="{StaticResource Choice}" MinWidth="96" Content="{x:Static res:Strings.Submit_FeedbackNotWorked}"
-                                    ToolTip="{x:Static res:Strings.Submit_FeedbackNotWorked}"
-                                    AutomationProperties.HelpText="{Binding Label}"
-                                    Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:Wmi2FeatureAnswer.NotWorked}">
-                                <Button.Tag>
-                                    <MultiBinding Converter="{StaticResource Equal}">
-                                        <Binding Path="Answer" />
-                                        <Binding Source="{x:Static diag:Wmi2FeatureAnswer.NotWorked}" />
-                                    </MultiBinding>
-                                </Button.Tag>
-                            </Button>
-                            <Button Grid.Column="3" Style="{StaticResource Choice}" MinWidth="96" Margin="0" Content="{x:Static res:Strings.Submit_FeedbackNotTried}"
-                                    ToolTip="{x:Static res:Strings.Submit_FeedbackNotTried}"
-                                    AutomationProperties.HelpText="{Binding Label}"
-                                    Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:Wmi2FeatureAnswer.NotTried}">
-                                <Button.Tag>
-                                    <MultiBinding Converter="{StaticResource Equal}">
-                                        <Binding Path="Answer" />
-                                        <Binding Source="{x:Static diag:Wmi2FeatureAnswer.NotTried}" />
-                                    </MultiBinding>
-                                </Button.Tag>
-                            </Button>
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
-        <!-- The text sent on Send is exactly this text: the view model renders it again on every answer. -->
-        <TextBox x:Name="PayloadText" Text="{Binding Text, Mode=OneWay}" AutomationProperties.Name="{x:Static res:Strings.Submit_PreviewTitle}" IsReadOnly="True" IsReadOnlyCaretVisible="True" FontFamily="Consolas" FontSize="12"
-                 TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                 Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.Text}" />
+        <!-- Everything above the buttons scrolls as one, so the text to send can always be reached however many
+             questions there are (asama16 visual check: with 4 switches and the owner's questions it was squeezed away). -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel>
+                <TextBlock Text="{x:Static res:Strings.Submit_PreviewNotice}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <!-- Only after an experimental WMI2 write: one question per switch a write changed; nothing chosen until the user chooses. -->
+                <StackPanel Margin="0,0,0,12" Visibility="{Binding HasQuestions, Converter={StaticResource BoolToVisible}}">
+                    <TextBlock Text="{x:Static res:Strings.Submit_FeedbackIntro}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Questions}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" MinWidth="120" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                    <Button Grid.Column="1" Style="{StaticResource Choice}" MinWidth="96" Content="{x:Static res:Strings.Submit_FeedbackWorked}"
+                                            ToolTip="{x:Static res:Strings.Submit_FeedbackWorked}"
+                                            AutomationProperties.HelpText="{Binding Label}"
+                                            Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:Wmi2FeatureAnswer.Worked}">
+                                        <Button.Tag>
+                                            <MultiBinding Converter="{StaticResource Equal}">
+                                                <Binding Path="Answer" />
+                                                <Binding Source="{x:Static diag:Wmi2FeatureAnswer.Worked}" />
+                                            </MultiBinding>
+                                        </Button.Tag>
+                                    </Button>
+                                    <Button Grid.Column="2" Style="{StaticResource Choice}" MinWidth="96" Content="{x:Static res:Strings.Submit_FeedbackNotWorked}"
+                                            ToolTip="{x:Static res:Strings.Submit_FeedbackNotWorked}"
+                                            AutomationProperties.HelpText="{Binding Label}"
+                                            Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:Wmi2FeatureAnswer.NotWorked}">
+                                        <Button.Tag>
+                                            <MultiBinding Converter="{StaticResource Equal}">
+                                                <Binding Path="Answer" />
+                                                <Binding Source="{x:Static diag:Wmi2FeatureAnswer.NotWorked}" />
+                                            </MultiBinding>
+                                        </Button.Tag>
+                                    </Button>
+                                    <Button Grid.Column="3" Style="{StaticResource Choice}" MinWidth="96" Margin="0" Content="{x:Static res:Strings.Submit_FeedbackNotTried}"
+                                            ToolTip="{x:Static res:Strings.Submit_FeedbackNotTried}"
+                                            AutomationProperties.HelpText="{Binding Label}"
+                                            Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:Wmi2FeatureAnswer.NotTried}">
+                                        <Button.Tag>
+                                            <MultiBinding Converter="{StaticResource Equal}">
+                                                <Binding Path="Answer" />
+                                                <Binding Source="{x:Static diag:Wmi2FeatureAnswer.NotTried}" />
+                                            </MultiBinding>
+                                        </Button.Tag>
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <!-- Plan asama16 16c: only when the report read a temperature. Nothing is chosen until the user chooses; a skipped question sends nothing. -->
+                <StackPanel Margin="0,0,0,12" Visibility="{Binding HasOwnerQuestions, Converter={StaticResource BoolToVisible}}">
+                    <TextBlock Text="{x:Static res:Strings.Submit_OwnerIntro}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <TextBlock x:Name="OwnerValues" Text="{Binding ValuesLine}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="{x:Static res:Strings.Submit_OwnerSensorsQuestion}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <WrapPanel x:Name="OwnerSensors" Margin="0,0,0,6">
+                        <Button Style="{StaticResource Choice}" MinWidth="96" Margin="0,0,8,6" Content="{x:Static res:Strings.Submit_OwnerMatches}"
+                                ToolTip="{x:Static res:Strings.Submit_OwnerMatches}"
+                                Command="{Binding ChooseSensorsCommand}" CommandParameter="{x:Static diag:OwnerSensorsAnswer.Matches}">
+                            <Button.Tag>
+                                <MultiBinding Converter="{StaticResource Equal}">
+                                    <Binding Path="SensorsAnswer" />
+                                    <Binding Source="{x:Static diag:OwnerSensorsAnswer.Matches}" />
+                                </MultiBinding>
+                            </Button.Tag>
+                        </Button>
+                        <Button Style="{StaticResource Choice}" MinWidth="96" Margin="0,0,8,6" Content="{x:Static res:Strings.Submit_OwnerDiffers}"
+                                ToolTip="{x:Static res:Strings.Submit_OwnerDiffers}"
+                                Command="{Binding ChooseSensorsCommand}" CommandParameter="{x:Static diag:OwnerSensorsAnswer.Differs}">
+                            <Button.Tag>
+                                <MultiBinding Converter="{StaticResource Equal}">
+                                    <Binding Path="SensorsAnswer" />
+                                    <Binding Source="{x:Static diag:OwnerSensorsAnswer.Differs}" />
+                                </MultiBinding>
+                            </Button.Tag>
+                        </Button>
+                        <Button Style="{StaticResource Choice}" MinWidth="96" Margin="0,0,8,6" Content="{x:Static res:Strings.Submit_FeedbackNotTried}"
+                                ToolTip="{x:Static res:Strings.Submit_FeedbackNotTried}"
+                                Command="{Binding ChooseSensorsCommand}" CommandParameter="{x:Static diag:OwnerSensorsAnswer.NotChecked}">
+                            <Button.Tag>
+                                <MultiBinding Converter="{StaticResource Equal}">
+                                    <Binding Path="SensorsAnswer" />
+                                    <Binding Source="{x:Static diag:OwnerSensorsAnswer.NotChecked}" />
+                                </MultiBinding>
+                            </Button.Tag>
+                        </Button>
+                    </WrapPanel>
+                    <TextBlock Text="{x:Static res:Strings.Submit_OwnerModeQuestion}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <WrapPanel x:Name="OwnerModes">
+                        <Button Style="{StaticResource Choice}" MinWidth="96" Margin="0,0,8,6" Content="{x:Static res:Strings.Submit_ModeExtreme}"
+                                ToolTip="{x:Static res:Strings.Submit_ModeExtreme}"
+                                Command="{Binding ChooseModeCommand}" CommandParameter="{x:Static diag:OwnerModeAnswer.Extreme}">
+                            <Button.Tag>
+                                <MultiBinding Converter="{StaticResource Equal}">
+                                    <Binding Path="ModeAnswer" />
+                                    <Binding Source="{x:Static diag:OwnerModeAnswer.Extreme}" />
+                                </MultiBinding>
+                            </Button.Tag>
+                        </Button>
+                        <Button Style="{StaticResource Choice}" MinWidth="96" Margin="0,0,8,6" Content="{x:Static res:Strings.Submit_ModeBalanced}"
+                                ToolTip="{x:Static res:Strings.Submit_ModeBalanced}"
+                                Command="{Binding ChooseModeCommand}" CommandParameter="{x:Static diag:OwnerModeAnswer.Balanced}">
+                            <Button.Tag>
+                                <MultiBinding Converter="{StaticResource Equal}">
+                                    <Binding Path="ModeAnswer" />
+                                    <Binding Source="{x:Static diag:OwnerModeAnswer.Balanced}" />
+                                </MultiBinding>
+                            </Button.Tag>
+                        </Button>
+                        <Button Style="{StaticResource Choice}" MinWidth="96" Margin="0,0,8,6" Content="{x:Static res:Strings.Submit_ModeSilent}"
+                                ToolTip="{x:Static res:Strings.Submit_ModeSilent}"
+                                Command="{Binding ChooseModeCommand}" CommandParameter="{x:Static diag:OwnerModeAnswer.Silent}">
+                            <Button.Tag>
+                                <MultiBinding Converter="{StaticResource Equal}">
+                                    <Binding Path="ModeAnswer" />
+                                    <Binding Source="{x:Static diag:OwnerModeAnswer.Silent}" />
+                                </MultiBinding>
+                            </Button.Tag>
+                        </Button>
+                        <Button Style="{StaticResource Choice}" MinWidth="96" Margin="0,0,8,6" Content="{x:Static res:Strings.Submit_ModeSuperBattery}"
+                                ToolTip="{x:Static res:Strings.Submit_ModeSuperBattery}"
+                                Command="{Binding ChooseModeCommand}" CommandParameter="{x:Static diag:OwnerModeAnswer.SuperBattery}">
+                            <Button.Tag>
+                                <MultiBinding Converter="{StaticResource Equal}">
+                                    <Binding Path="ModeAnswer" />
+                                    <Binding Source="{x:Static diag:OwnerModeAnswer.SuperBattery}" />
+                                </MultiBinding>
+                            </Button.Tag>
+                        </Button>
+                        <Button Style="{StaticResource Choice}" MinWidth="96" Margin="0,0,8,6" Content="{x:Static res:Strings.Submit_ModeOther}"
+                                ToolTip="{x:Static res:Strings.Submit_ModeOther}"
+                                Command="{Binding ChooseModeCommand}" CommandParameter="{x:Static diag:OwnerModeAnswer.Other}">
+                            <Button.Tag>
+                                <MultiBinding Converter="{StaticResource Equal}">
+                                    <Binding Path="ModeAnswer" />
+                                    <Binding Source="{x:Static diag:OwnerModeAnswer.Other}" />
+                                </MultiBinding>
+                            </Button.Tag>
+                        </Button>
+                        <Button Style="{StaticResource Choice}" MinWidth="96" Margin="0,0,8,6" Content="{x:Static res:Strings.Submit_ModeUnknown}"
+                                ToolTip="{x:Static res:Strings.Submit_ModeUnknown}"
+                                Command="{Binding ChooseModeCommand}" CommandParameter="{x:Static diag:OwnerModeAnswer.Unknown}">
+                            <Button.Tag>
+                                <MultiBinding Converter="{StaticResource Equal}">
+                                    <Binding Path="ModeAnswer" />
+                                    <Binding Source="{x:Static diag:OwnerModeAnswer.Unknown}" />
+                                </MultiBinding>
+                            </Button.Tag>
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+                <!-- The text sent on Send is exactly this text: the view model renders it again on every answer. -->
+                <TextBox x:Name="PayloadText" Height="280" Text="{Binding Text, Mode=OneWay}" AutomationProperties.Name="{x:Static res:Strings.Submit_PreviewTitle}" IsReadOnly="True" IsReadOnlyCaretVisible="True" FontFamily="Consolas" FontSize="12"
+                         TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.Text}" />
+            </StackPanel>
+        </ScrollViewer>
     </DockPanel>
 </Window>

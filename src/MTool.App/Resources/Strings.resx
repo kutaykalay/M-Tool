@@ -622,6 +622,62 @@
     <value>The data is larger than expected and was not sent. Send the device report through GitHub instead.</value>
     <comment>Warning: the data is over the size limit; nothing was sent.</comment>
   </data>
+  <data name="Submit_NoData" xml:space="preserve">
+    <value>This laptop has no MSI WMI interface, so there is no EC data to send. Install MSI Center once (you can uninstall it afterwards), then send again. Nothing was sent.</value>
+    <comment>Warning when Send EC data finds no MSI WMI interface and nothing read; nothing is sent. Say: no MSI WMI interface, so no EC data; install MSI Center once, it can be uninstalled afterwards; then send again; nothing was sent. Keep MSI, WMI, EC and MSI Center.</comment>
+  </data>
+  <data name="Submit_OwnerIntro" xml:space="preserve">
+    <value>Two quick questions help the most. Your answers are added to the text below; a question you skip sends nothing.</value>
+    <comment>Above the owner's two questions in the preview (temperatures, performance mode). Say: two short questions help most; answers are added to the text below (the user sees them appear); a skipped question sends nothing.</comment>
+  </data>
+  <data name="Submit_OwnerValues" xml:space="preserve">
+    <value>This report read: {0}</value>
+    <comment>Line in the preview before the owner's questions. {0} is the values, for example 'CPU 51 °C · GPU 36 °C'; it is not translated.</comment>
+  </data>
+  <data name="Submit_OwnerFan" xml:space="preserve">
+    <value>fan</value>
+    <comment>One word put between CPU or GPU and an RPM value in the values line, for example 'CPU fan 2987 RPM'. Lower case, short.</comment>
+  </data>
+  <data name="Submit_OwnerSensorsQuestion" xml:space="preserve">
+    <value>Do HWiNFO or MSI Center show about the same right now (temperatures within about 3 °C)?</value>
+    <comment>Question in the preview. Keep HWiNFO, MSI Center and 3 °C. The answers are Submit_OwnerMatches, Submit_OwnerDiffers and Submit_FeedbackNotTried.</comment>
+  </data>
+  <data name="Submit_OwnerMatches" xml:space="preserve">
+    <value>About the same</value>
+    <comment>Answer button: HWiNFO or MSI Center shows about the same values. Short.</comment>
+  </data>
+  <data name="Submit_OwnerDiffers" xml:space="preserve">
+    <value>Different</value>
+    <comment>Answer button: HWiNFO or MSI Center shows clearly different values. Short.</comment>
+  </data>
+  <data name="Submit_OwnerModeQuestion" xml:space="preserve">
+    <value>Which performance mode is on now (in MSI Center, or set with the hotkey)?</value>
+    <comment>Question in the preview; the answers are the Submit_Mode* buttons.</comment>
+  </data>
+  <data name="Submit_ModeExtreme" xml:space="preserve">
+    <value>Extreme Performance</value>
+    <comment>MSI Center's mode name as MSI Center shows it in English. Keep it in English unless MSI Center uses another name in this language.</comment>
+  </data>
+  <data name="Submit_ModeBalanced" xml:space="preserve">
+    <value>Balanced</value>
+    <comment>MSI Center's mode name as MSI Center shows it in English. Keep it in English unless MSI Center uses another name in this language.</comment>
+  </data>
+  <data name="Submit_ModeSilent" xml:space="preserve">
+    <value>Silent</value>
+    <comment>MSI Center's mode name as MSI Center shows it in English. Keep it in English unless MSI Center uses another name in this language.</comment>
+  </data>
+  <data name="Submit_ModeSuperBattery" xml:space="preserve">
+    <value>Super Battery</value>
+    <comment>MSI Center's mode name as MSI Center shows it in English. Keep it in English unless MSI Center uses another name in this language.</comment>
+  </data>
+  <data name="Submit_ModeOther" xml:space="preserve">
+    <value>Other</value>
+    <comment>Answer button: a mode with another name than the four listed. Short.</comment>
+  </data>
+  <data name="Submit_ModeUnknown" xml:space="preserve">
+    <value>Don't know</value>
+    <comment>Answer button: the user does not know which mode is on. Short.</comment>
+  </data>
   <data name="ReportOnly_Title" xml:space="preserve">
     <value>M-Tool: device reports</value>
     <comment>Title of the small window shown instead of the app on a laptop M-Tool cannot control yet.</comment>

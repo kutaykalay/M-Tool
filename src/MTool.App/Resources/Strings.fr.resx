@@ -468,6 +468,48 @@
   <data name="Submit_TooLarge" xml:space="preserve">
     <value>Les données sont plus volumineuses que prévu et n'ont pas été envoyées. Envoyez plutôt le rapport d'appareil via GitHub.</value>
   </data>
+  <data name="Submit_NoData" xml:space="preserve">
+    <value>Ce portable n'a pas d'interface WMI MSI : il n'y a donc pas de données EC à envoyer. Installez MSI Center une fois (vous pourrez le désinstaller ensuite), puis renvoyez. Rien n'a été envoyé.</value>
+  </data>
+  <data name="Submit_OwnerIntro" xml:space="preserve">
+    <value>Deux questions rapides aident le plus. Vos réponses sont ajoutées au texte ci-dessous ; une question ignorée n'envoie rien.</value>
+  </data>
+  <data name="Submit_OwnerValues" xml:space="preserve">
+    <value>Ce rapport a lu : {0}</value>
+  </data>
+  <data name="Submit_OwnerFan" xml:space="preserve">
+    <value>ventilateur</value>
+  </data>
+  <data name="Submit_OwnerSensorsQuestion" xml:space="preserve">
+    <value>HWiNFO ou MSI Center affichent-ils à peu près la même chose en ce moment (températures à environ 3 °C près) ?</value>
+  </data>
+  <data name="Submit_OwnerMatches" xml:space="preserve">
+    <value>À peu près pareil</value>
+  </data>
+  <data name="Submit_OwnerDiffers" xml:space="preserve">
+    <value>Différent</value>
+  </data>
+  <data name="Submit_OwnerModeQuestion" xml:space="preserve">
+    <value>Quel mode de performance est actif maintenant (dans MSI Center ou choisi avec le raccourci) ?</value>
+  </data>
+  <data name="Submit_ModeExtreme" xml:space="preserve">
+    <value>Extreme Performance</value>
+  </data>
+  <data name="Submit_ModeBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="Submit_ModeSilent" xml:space="preserve">
+    <value>Silent</value>
+  </data>
+  <data name="Submit_ModeSuperBattery" xml:space="preserve">
+    <value>Super Battery</value>
+  </data>
+  <data name="Submit_ModeOther" xml:space="preserve">
+    <value>Autre</value>
+  </data>
+  <data name="Submit_ModeUnknown" xml:space="preserve">
+    <value>Je ne sais pas</value>
+  </data>
   <data name="ReportOnly_Title" xml:space="preserve">
     <value>M-Tool : rapports d'appareil</value>
   </data>

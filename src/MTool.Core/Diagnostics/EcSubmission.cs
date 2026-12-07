@@ -9,15 +9,15 @@ using MTool.Core.Ec;
 namespace MTool.Core.Diagnostics;
 
 /// <summary>
-/// What "Send EC data" sends: the report's read-only data as JSON (schema version 2), written once so
+/// What "Send EC data" sends: the report's read-only data as JSON (schema version 3), written once so
 /// the preview and the request body are the same bytes. The server checks the same schema
-/// (<c>tests/MTool.Tests/Contracts/ec-submission-v2.sample.json</c> is the contract).
+/// (<c>tests/MTool.Tests/Contracts/ec-submission-v3*.sample.json</c> are the contract).
 /// What it leaves out on purpose: the DSDT, the time, the language, any error message or path, and
 /// every name of the user or the computer. A part that could not be read is a fixed code, never text.
 /// </summary>
 public static class EcSubmission
 {
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
 
     /// <summary>The server refuses larger bodies; M-Tool does not send them.</summary>
     public const int MaxBytes = 32 * 1024;
@@ -37,7 +37,8 @@ public static class EcSubmission
     };
 
     /// <param name="privateWords">The user and machine names: masked in every value, see <see cref="PrivateText"/>.</param>
-    public static string ToJson(DeviceReportInput input, IReadOnlyCollection<string> privateWords)
+    /// <param name="owner">The owner's answers in the preview; null or empty sends no <c>ownerCheck</c> block.</param>
+    public static string ToJson(DeviceReportInput input, IReadOnlyCollection<string> privateWords, OwnerCheck? owner = null)
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var json = new Utf8JsonWriter(buffer, Options))
@@ -54,6 +55,7 @@ public static class EcSubmission
             WriteEc(json, input, text);
             WriteWmi2(json, input.Wmi2, text);
             WriteExperimental(json, input.Experimental, text);
+            WriteOwnerCheck(json, owner);
             json.WriteEndObject();
         }
 
@@ -243,6 +245,41 @@ public static class EcSubmission
         }
 
         json.WriteEndArray();
+        json.WriteEndObject();
+    }
+
+    /// <summary>Schema 3 (plan asama16 16c): only the answers chosen, as fixed words.</summary>
+    private static void WriteOwnerCheck(Utf8JsonWriter json, OwnerCheck? owner)
+    {
+        if (owner is null || owner.IsEmpty)
+        {
+            return;
+        }
+
+        json.WriteStartObject("ownerCheck");
+        if (owner.Sensors is { } sensors)
+        {
+            json.WriteString("sensors", sensors switch
+            {
+                OwnerSensorsAnswer.Matches => "matches",
+                OwnerSensorsAnswer.Differs => "differs",
+                _ => "not_checked",
+            });
+        }
+
+        if (owner.PerformanceMode is { } mode)
+        {
+            json.WriteString("performanceMode", mode switch
+            {
+                OwnerModeAnswer.Extreme => "extreme",
+                OwnerModeAnswer.Balanced => "balanced",
+                OwnerModeAnswer.Silent => "silent",
+                OwnerModeAnswer.SuperBattery => "super_battery",
+                OwnerModeAnswer.Other => "other",
+                _ => "unknown",
+            });
+        }
+
         json.WriteEndObject();
     }
 

@@ -468,6 +468,48 @@
   <data name="Submit_TooLarge" xml:space="preserve">
     <value>数据比预期大，未发送。请改为通过 GitHub 发送设备报告。</value>
   </data>
+  <data name="Submit_NoData" xml:space="preserve">
+    <value>这台笔记本没有 MSI WMI 接口，因此没有可发送的 EC 数据。请先安装一次 MSI Center（之后可以卸载），然后再发送。未发送任何内容。</value>
+  </data>
+  <data name="Submit_OwnerIntro" xml:space="preserve">
+    <value>回答两个简短的问题最有帮助。你的回答会加入下方文本；跳过的问题不会发送任何内容。</value>
+  </data>
+  <data name="Submit_OwnerValues" xml:space="preserve">
+    <value>此报告读到：{0}</value>
+  </data>
+  <data name="Submit_OwnerFan" xml:space="preserve">
+    <value>风扇</value>
+  </data>
+  <data name="Submit_OwnerSensorsQuestion" xml:space="preserve">
+    <value>HWiNFO 或 MSI Center 现在显示的数值是否大致相同（温度相差约 3 °C 以内）？</value>
+  </data>
+  <data name="Submit_OwnerMatches" xml:space="preserve">
+    <value>大致相同</value>
+  </data>
+  <data name="Submit_OwnerDiffers" xml:space="preserve">
+    <value>不同</value>
+  </data>
+  <data name="Submit_OwnerModeQuestion" xml:space="preserve">
+    <value>现在开启的是哪个性能模式（在 MSI Center 中或用快捷键设置）？</value>
+  </data>
+  <data name="Submit_ModeExtreme" xml:space="preserve">
+    <value>Extreme Performance</value>
+  </data>
+  <data name="Submit_ModeBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="Submit_ModeSilent" xml:space="preserve">
+    <value>Silent</value>
+  </data>
+  <data name="Submit_ModeSuperBattery" xml:space="preserve">
+    <value>Super Battery</value>
+  </data>
+  <data name="Submit_ModeOther" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="Submit_ModeUnknown" xml:space="preserve">
+    <value>不知道</value>
+  </data>
   <data name="ReportOnly_Title" xml:space="preserve">
     <value>M-Tool：设备报告</value>
   </data>

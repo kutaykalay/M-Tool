@@ -54,7 +54,7 @@ public sealed class EcSubmissionExperimentalTests
     [Fact]
     public void The_payload_is_byte_for_byte_the_experimental_contract_sample()
     {
-        var sample = File.ReadAllText(Path.Combine(RepoFiles.Root, "tests", "MTool.Tests", "Contracts", "ec-submission-v2-experimental.sample.json"));
+        var sample = File.ReadAllText(Path.Combine(RepoFiles.Root, "tests", "MTool.Tests", "Contracts", "ec-submission-v3-experimental.sample.json"));
 
         Json(Session(SampleAnswers)).Should().Be(sample.ReplaceLineEndings("\n").TrimEnd('\n'));
     }
