@@ -47,6 +47,7 @@ public static class PreStateCapture
 public sealed class PreStateStore
 {
     private const string FileName = "pre-mtool-state.json";
+    private const string Wmi1FileName = "pre-mtool-state-wmi1.json";
     private const string Wmi2FileName = "pre-mtool-state-wmi2.json";
 
     private readonly string _directory;
@@ -68,6 +69,9 @@ public sealed class PreStateStore
     /// <summary>The store for WMI2 experimental writes: its own file, and the ceiling registers are required.</summary>
     public static PreStateStore ForWmi2(string directory) =>
         new(directory, Wmi2FileName, [.. Wmi2WriteCeiling.Registers]);
+
+    /// <summary>The store for experimental writes on a WMI1 laptop that is not the P65: its own file.</summary>
+    public static PreStateStore ForWmi1(string directory) => new(directory, Wmi1FileName, Wmi1PreStateCapture.Registers);
 
     /// <summary>The snapshot file, for messages that name it.</summary>
     public string FilePath => Path.Combine(_directory, _fileName);

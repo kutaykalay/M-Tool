@@ -114,9 +114,6 @@
   <data name="Settings_InvalidChargeLimit" xml:space="preserve">
     <value>Limite de charge non valide ({0} %) ; elle doit être de {1} à {2} %, ignorée.</value>
   </data>
-  <data name="Settings_InvalidExperimentalWmi2" xml:space="preserve">
-    <value>Le réglage du contrôle expérimental WMI2 est incomplet ou non valide ; le contrôle expérimental est désactivé. Vous pouvez le réactiver dans la fenêtre WMI2.</value>
-  </data>
   <data name="Settings_PairMissingAc" xml:space="preserve">
     <value>Le profil de ventilation utilisé sur secteur est introuvable ({0}) ; le réglage actuel est conservé lors du passage sur secteur.</value>
   </data>
@@ -287,5 +284,17 @@
   </data>
   <data name="PortGuard_Changed" xml:space="preserve">
     <value>L'accès au port a modifié d'autres registres : {0}.</value>
+  </data>
+  <data name="Write_OutsideLayout" xml:space="preserve">
+    <value>L'ordinateur portable contient une valeur que M-Tool n'attend pas ({0}), donc rien n'a été écrit.</value>
+  </data>
+  <data name="Write_ValueNotAllowed" xml:space="preserve">
+    <value>Ce réglage n'est pas disponible sur ce modèle. Rien n'a été écrit.</value>
+  </data>
+  <data name="Write_AlreadySet" xml:space="preserve">
+    <value>Déjà réglé : rien n'a été écrit.</value>
+  </data>
+  <data name="Write_LockReadOnly" xml:space="preserve">
+    <value>le contrôle expérimental est désactivé.</value>
   </data>
 </root>

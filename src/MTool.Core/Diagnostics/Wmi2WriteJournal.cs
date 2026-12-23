@@ -17,9 +17,11 @@ public sealed class Wmi2WriteJournal
     private readonly List<Wmi2WriteRecord> _writes = [];
     private string? _firmware;
     private Wmi2LayoutResult? _layout;
+    private bool _exact;
 
     /// <summary>Control opened for <paramref name="firmware"/>; another firmware than before starts over.</summary>
-    public void Opened(string firmware, Wmi2LayoutResult layout)
+    /// <param name="exactFirmware">The full string is in the list, not only its family.</param>
+    public void Opened(string firmware, Wmi2LayoutResult layout, bool exactFirmware = true)
     {
         ArgumentNullException.ThrowIfNull(firmware);
         ArgumentNullException.ThrowIfNull(layout);
@@ -30,7 +32,7 @@ public sealed class Wmi2WriteJournal
                 _writes.Clear();
             }
 
-            (_firmware, _layout) = (firmware, layout);
+            (_firmware, _layout, _exact) = (firmware, layout, exactFirmware);
         }
     }
 
@@ -66,7 +68,7 @@ public sealed class Wmi2WriteJournal
         lock (_gate)
         {
             return (_firmware, _layout) is ({ } firmware, { } layout) && _writes.Count > 0
-                ? new ExperimentalSession(firmware, layout.Status, layout.Verified, _writes.ToList().AsReadOnly(), [])
+                ? new ExperimentalSession(firmware, layout.Status, layout.Verified, _writes.ToList().AsReadOnly(), [], _exact)
                 : null;
         }
     }

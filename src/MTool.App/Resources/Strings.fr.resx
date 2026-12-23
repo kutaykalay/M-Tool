@@ -643,10 +643,7 @@
     <value>Un logiciel MSI est en cours d'exécution (par ex. MSI Center) ; il peut annuler vos réglages.</value>
   </data>
   <data name="Wmi2_ControlEnable" xml:space="preserve">
-    <value>Activer le contrôle expérimental…</value>
-  </data>
-  <data name="Wmi2_ControlConfirm" xml:space="preserve">
-    <value>Activer le contrôle expérimental pour cet ordinateur portable ?&#10;&#10;M-Tool pourra alors modifier Cooler Boost, le mode de performance, le mode du ventilateur (auto ou silencieux) et la limite de charge. M-Tool n'a pas été testé sur ce modèle : msi-ec liste ce firmware, mais une valeur incorrecte peut faire que les ventilateurs, les performances ou la charge se comportent autrement que prévu.&#10;&#10;Il n'y a pas de mode d'essai : chaque interrupteur que vous changez est écrit tout de suite sur l'ordinateur portable. M-Tool vérifie chaque valeur avant et la relit. Avant le premier changement, il enregistre les valeurs d'avant M-Tool ; "Rétablir l'état d'avant M-Tool" les réécrit. MSI Center peut aussi tout redéfinir.&#10;&#10;La question est reposée après une mise à jour du BIOS.</value>
+    <value>Activer le contrôle expérimental</value>
   </data>
   <data name="Wmi2_ControlBand" xml:space="preserve">
     <value>Le contrôle expérimental est activé : M-Tool n'écrit que lorsque vous changez un interrupteur.</value>
@@ -660,14 +657,8 @@
   <data name="Wmi2_ControlOpening" xml:space="preserve">
     <value>Ouverture du contrôle expérimental…</value>
   </data>
-  <data name="Wmi2_ControlNotExact" xml:space="preserve">
-    <value>Le contrôle expérimental est réservé aux firmwares que la liste msi-ec nomme exactement. Le firmware de cet ordinateur portable n'en fait pas partie, donc M-Tool ne fait que lire.</value>
-  </data>
   <data name="Wmi2_ControlListUnavailable" xml:space="preserve">
     <value>La liste msi-ec n'a pas pu être chargée, donc le contrôle expérimental est désactivé.</value>
-  </data>
-  <data name="Wmi2_ControlFirmwareChanged" xml:space="preserve">
-    <value>Le firmware a changé depuis que vous avez activé le contrôle expérimental (mise à jour du BIOS). Activez-le à nouveau pour continuer.</value>
   </data>
   <data name="Wmi2_ControlNotWmi2" xml:space="preserve">
     <value>L'ordinateur portable n'a pas répondu comme un portable WMI2, donc le contrôle expérimental n'a pas été ouvert.</value>
@@ -941,5 +932,20 @@
   </data>
   <data name="Session_PawnIoMissing" xml:space="preserve">
     <value>PawnIO n'est pas installé, donc Cooler Boost et la limite de charge sont masqués. Pour les utiliser, installez-le (dans une invite de commandes administrateur : {0}) puis redémarrez M-Tool.</value>
+  </data>
+  <data name="Mode_Turbo" xml:space="preserve">
+    <value>Turbo</value>
+  </data>
+  <data name="Main_SectionFanMode" xml:space="preserve">
+    <value>MODE DU VENTILATEUR</value>
+  </data>
+  <data name="Status_ExperimentalControl" xml:space="preserve">
+    <value>Expérimental : M-Tool n'a pas été essayé sur ce modèle (firmware {0}). Il n'écrit que lorsque vous appuyez sur un bouton.</value>
+  </data>
+  <data name="Status_ExperimentalReadOnly" xml:space="preserve">
+    <value>Le contrôle expérimental est désactivé (firmware {0}) : M-Tool ne fait que lire.</value>
+  </data>
+  <data name="Wmi2_ControlNotListed" xml:space="preserve">
+    <value>Le contrôle expérimental est réservé aux ordinateurs portables pour lesquels M-Tool a des données. Le firmware de cet ordinateur portable n'en fait pas partie, donc M-Tool ne fait que lire.</value>
   </data>
 </root>

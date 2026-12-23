@@ -37,48 +37,49 @@ laptop yet. An owner can help with the steps in
 A device report with WMI2 holds the same values twice: in the raw packets and read through
 `Get_Data`. When both agree with the owner's tool, the addresses can be trusted for that model.
 
-Showing values never writes anything. Experimental control can write, on a model whose firmware
-msi-ec lists exactly, and it is a separate opt-in with its own protocol below.
+Showing values never writes anything. Experimental control can write, on a model whose
+firmware family is listed, and it has its own protocol below.
 
-## WMI2 volunteer write protocol
+## Volunteer write protocol
 
-[Experimental control](README.md#experimental-control-on-msi-ec-models) has not been tried on a
-real WMI2 laptop yet. If your laptop's firmware is listed exactly (the **msi-ec list** row says so), you can help by
+[Experimental control](README.md#experimental-control-on-listed-laptops) has not been tried on a
+real laptop yet. If M-Tool offers it on yours, you can help by
 running these steps in order. You run them at your own risk and can stop at any step. After each
 step, note what MSI Center, HWiNFO or the laptop itself shows.
 
 Before you start, close MSI Center and any other fan or EC tool, and keep the laptop on AC power.
 
-1. Read without writing. Under **Live values (experimental)**, choose **Show live values** and
-   answer Yes. Compare the temperatures, fan speeds, performance mode, fan mode, charge limit and
-   Cooler Boost with MSI Center or HWiNFO. If they do not match, stop here.
-2. Turn it on. Choose **Turn on experimental control…** and read the question. Answer Yes only if
-   you are fine with M-Tool writing from now on: there is no trial run, and the next switch you
-   press is written. Turning it on writes nothing by itself.
-3. Test the write path. Press one switch. Before your change M-Tool writes once the performance
-   mode the laptop already holds and reads it back, to prove that writing works. Then it writes
+1. Read without writing. Compare the temperatures, fan speeds, performance mode and fan mode (on a
+   WMI2 laptop also the charge limit and Cooler Boost) with MSI Center or HWiNFO. If they do not
+   match, choose **Turn off experimental control** and stop here.
+2. Remember that there is no trial run: the next button you press is written.
+3. Test the write path. Press one switch. Before your change M-Tool writes once a value
+   the laptop already holds and reads it back, to prove that writing works. Then it writes
    your change. The log in `%AppData%\M-Tool\logs` shows both. Put the switch back.
 4. Make single changes, one at a time. Return to the old value after each one and look at what
-   changed:
+   changed (a WMI1 laptop has only the two modes for now):
    - Cooler Boost on, then off;
-   - the performance mode: one of the three modes, another, then back to the first;
+   - the performance mode: each mode the window offers, then back to the first;
    - the charge limit: one step down from the current value, then back (for example 80, 79, 80);
    - the fan mode: **Auto**, **Silent**, **Auto**.
 5. Choose **Back to before M-Tool**, then put the laptop to sleep and wake it. Do the values stay as
    they were? M-Tool does not apply anything again by itself.
-6. Before you close M-Tool, choose **Send EC data** in the window M-Tool opens. The preview lists
+6. On a WMI2 laptop, before you close M-Tool, choose **Send EC data** in the window M-Tool opens. The preview lists
    each write of this session (the byte before, the byte written, and whether it read back) and
    asks, for each switch you changed, **Worked**, **Didn't work** or **Didn't check**. Your answers
    appear in the text; a question you skip sends nothing. M-Tool keeps the record in memory only,
-   and it is gone once M-Tool closes.
+   and it is gone once M-Tool closes. On a WMI1 laptop, write what worked in a
+   [GitHub issue](https://github.com/kutaykalay/M-Tool/issues) with the model and the firmware.
+
+When an owner reports that the controls work, the family goes into the list's `confirmed` part with
+the number of that report, and M-Tool stops calling that model experimental.
 
 Stop at once and report if a result says a value was not read back, if a fan does something the
 step did not ask for, or if M-Tool says every write is off for this session. If a fan stops under
 load or the temperatures keep climbing, shut the laptop down. **Back to before M-Tool**, or MSI
 Center, sets the values again.
 
-Do not use experimental control on a laptop whose firmware is not listed exactly, do not edit
-`settings.json` to get past a refusal, and do not run it while MSI Center is changing the same
+Do not run it while MSI Center is changing the same
 settings.
 
 ## Write verification with a volunteer

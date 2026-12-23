@@ -643,10 +643,7 @@
     <value>Запущено ПО MSI (например, MSI Center); оно может отменить ваши настройки.</value>
   </data>
   <data name="Wmi2_ControlEnable" xml:space="preserve">
-    <value>Включить экспериментальное управление…</value>
-  </data>
-  <data name="Wmi2_ControlConfirm" xml:space="preserve">
-    <value>Включить экспериментальное управление для этого ноутбука?&#10;&#10;M-Tool сможет менять Cooler Boost, режим производительности, режим вентилятора (авто или тихий) и лимит заряда. M-Tool не тестировался на этой модели: msi-ec содержит эту прошивку, но неверное значение может привести к тому, что вентиляторы, производительность или зарядка поведут себя не так, как вы ожидаете.&#10;&#10;Пробного режима нет: каждый переключатель, который вы меняете, сразу записывается в ноутбук. M-Tool сначала проверяет каждое значение и считывает его обратно. Перед первым изменением он сохраняет значения, которые были до M-Tool; "Вернуть состояние до M-Tool" записывает их обратно. MSI Center тоже может задать всё заново.&#10;&#10;После обновления BIOS вопрос будет задан снова.</value>
+    <value>Включить экспериментальное управление</value>
   </data>
   <data name="Wmi2_ControlBand" xml:space="preserve">
     <value>Экспериментальное управление включено: M-Tool записывает только тогда, когда вы меняете переключатель.</value>
@@ -660,14 +657,8 @@
   <data name="Wmi2_ControlOpening" xml:space="preserve">
     <value>Открывается экспериментальное управление…</value>
   </data>
-  <data name="Wmi2_ControlNotExact" xml:space="preserve">
-    <value>Экспериментальное управление доступно только для прошивок, которые список msi-ec называет точно. Прошивки этого ноутбука в нём нет, поэтому M-Tool только читает.</value>
-  </data>
   <data name="Wmi2_ControlListUnavailable" xml:space="preserve">
     <value>Не удалось загрузить список msi-ec, поэтому экспериментальное управление выключено.</value>
-  </data>
-  <data name="Wmi2_ControlFirmwareChanged" xml:space="preserve">
-    <value>Прошивка изменилась с тех пор, как вы включили экспериментальное управление (обновление BIOS). Чтобы продолжить, включите его снова.</value>
   </data>
   <data name="Wmi2_ControlNotWmi2" xml:space="preserve">
     <value>Ноутбук не ответил как ноутбук с WMI2, поэтому экспериментальное управление не открыто.</value>
@@ -941,5 +932,20 @@
   </data>
   <data name="Session_PawnIoMissing" xml:space="preserve">
     <value>PawnIO не установлен, поэтому Cooler Boost и лимит заряда скрыты. Чтобы ими пользоваться, установите его (в командной строке администратора: {0}) и перезапустите M-Tool.</value>
+  </data>
+  <data name="Mode_Turbo" xml:space="preserve">
+    <value>Турбо</value>
+  </data>
+  <data name="Main_SectionFanMode" xml:space="preserve">
+    <value>РЕЖИМ ВЕНТИЛЯТОРА</value>
+  </data>
+  <data name="Status_ExperimentalControl" xml:space="preserve">
+    <value>Экспериментально: M-Tool не проверялся на этой модели (прошивка {0}). Он записывает, только когда вы нажимаете кнопку.</value>
+  </data>
+  <data name="Status_ExperimentalReadOnly" xml:space="preserve">
+    <value>Экспериментальное управление выключено (прошивка {0}): M-Tool только читает.</value>
+  </data>
+  <data name="Wmi2_ControlNotListed" xml:space="preserve">
+    <value>Экспериментальное управление есть только для ноутбуков, о которых у M-Tool есть данные. Прошивки этого ноутбука среди них нет, поэтому M-Tool только читает.</value>
   </data>
 </root>

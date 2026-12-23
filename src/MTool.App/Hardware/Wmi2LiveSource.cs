@@ -47,7 +47,7 @@ internal sealed class Wmi2LiveSource : IWmi2LiveSource
 
     /// <summary>
     /// <see cref="Open(Func{bool}, IAppLog)"/> over a session opened for writing and <see cref="Wmi2WritableRegisters"/>:
-    /// for <see cref="Wmi2ControlSource"/> only, after the user consented (CLAUDE.md, "WMI2 deneysel yazma").
+    /// for <see cref="Wmi2ControlSource"/> only, on a listed laptop (CLAUDE.md, "Deneysel yazma").
     /// </summary>
     /// <exception cref="EcAccessException">The interface cannot be opened.</exception>
     internal static Wmi2LiveSource? OpenForControl(Func<bool> accessGate, IAppLog log) =>

@@ -114,9 +114,6 @@
   <data name="Settings_InvalidChargeLimit" xml:space="preserve">
     <value>Недопустимый лимит заряда ({0} %); он должен быть {1}–{2} %, пропущен.</value>
   </data>
-  <data name="Settings_InvalidExperimentalWmi2" xml:space="preserve">
-    <value>Параметр экспериментального управления WMI2 неполон или недопустим; экспериментальное управление выключено. Его можно снова включить в окне WMI2.</value>
-  </data>
   <data name="Settings_PairMissingAc" xml:space="preserve">
     <value>Профиль вентиляторов для работы от сети не найден ({0}); при переходе на сеть сохраняется текущая настройка.</value>
   </data>
@@ -287,5 +284,17 @@
   </data>
   <data name="PortGuard_Changed" xml:space="preserve">
     <value>Обращение к порту изменило другие регистры: {0}.</value>
+  </data>
+  <data name="Write_OutsideLayout" xml:space="preserve">
+    <value>В ноутбуке хранится значение, которого M-Tool не ожидает ({0}), поэтому ничего не записано.</value>
+  </data>
+  <data name="Write_ValueNotAllowed" xml:space="preserve">
+    <value>Эта настройка недоступна на этой модели. Ничего не записано.</value>
+  </data>
+  <data name="Write_AlreadySet" xml:space="preserve">
+    <value>Уже установлено: ничего не записано.</value>
+  </data>
+  <data name="Write_LockReadOnly" xml:space="preserve">
+    <value>экспериментальное управление выключено.</value>
   </data>
 </root>

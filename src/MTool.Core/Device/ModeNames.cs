@@ -8,6 +8,7 @@ public static class ModeNames
         PerformanceMode.High => "High",
         PerformanceMode.Balanced => "Balanced",
         PerformanceMode.Eco => "Eco",
+        PerformanceMode.Turbo => "Turbo",
         _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
     };
 
@@ -15,6 +16,7 @@ public static class ModeNames
     {
         FanMode.Auto => "Auto",
         FanMode.Advanced => "Advanced",
+        FanMode.Silent => "Silent",
         _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
     };
 }

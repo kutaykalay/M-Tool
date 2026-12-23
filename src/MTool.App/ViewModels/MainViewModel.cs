@@ -31,9 +31,9 @@ public sealed partial class MainViewModel : ObservableObject
         (_poller, _service, _ui) = (poller, service, ui);
         Status = new StatusViewModel(notifier, ui, time);
         Controls = new ControlsViewModel(service, control, Status, ui);
-        PowerSwitch = new PowerSwitchViewModel(service, powerSource, Status, ui);
+        PowerSwitch = new PowerSwitchViewModel(service, powerSource, Status, ui, isAvailable: control is not IExperimentalControl);
         Language = new LanguageViewModel(service, Status, notifier, windowsUi ?? CultureInfo.CurrentUICulture);
-        TrayTooltip = TooltipText.Format(poller.Latest, Controls.ActiveProfileLabel, Controls.ShowGpu);
+        TrayTooltip = TooltipText.Format(poller.Latest, Controls.TooltipProfile, Controls.ShowGpu);
 
         poller.ReadingChanged += reading => ui.Post(() =>
         {
@@ -135,5 +135,5 @@ public sealed partial class MainViewModel : ObservableObject
         _ => Strings.Main_ReapplyRetry,
     };
 
-    private void UpdateTooltip() => TrayTooltip = TooltipText.Format(_poller.Latest, Controls.ActiveProfileLabel, Controls.ShowGpu);
+    private void UpdateTooltip() => TrayTooltip = TooltipText.Format(_poller.Latest, Controls.TooltipProfile, Controls.ShowGpu);
 }

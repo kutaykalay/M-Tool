@@ -42,18 +42,20 @@ public sealed record Wmi2FeatureFeedback(Wmi2Feature Feature, Wmi2FeatureAnswer 
 
 /// <summary>
 /// What WMI2 experimental control did in this session, for the EC data submission (plan asama15 15a-2, 15c-6).
-/// Kept in memory only (<see cref="Wmi2WriteJournal"/>); writes happen only on an exact firmware match.
+/// Kept in memory only (<see cref="Wmi2WriteJournal"/>); writes happen only on a listed firmware family.
 /// </summary>
 /// <param name="Firmware">The running firmware control opened for.</param>
 /// <param name="LayoutStatus">The bytes the session's layout check read.</param>
 /// <param name="Writes">Oldest first, at most <see cref="Wmi2WriteJournal.MaxWrites"/>.</param>
+/// <param name="ExactFirmware">The full firmware string was seen before, not only its family.</param>
 /// <param name="Feedback">The preview's answers; empty until the user answers.</param>
 public sealed record ExperimentalSession(
     string Firmware,
     Wmi2Status LayoutStatus,
     bool LayoutVerified,
     IReadOnlyList<Wmi2WriteRecord> Writes,
-    IReadOnlyList<Wmi2FeatureFeedback> Feedback)
+    IReadOnlyList<Wmi2FeatureFeedback> Feedback,
+    bool ExactFirmware = true)
 {
     /// <summary>
     /// One question per feature a write changed, in the order first written. A write of the byte the register already

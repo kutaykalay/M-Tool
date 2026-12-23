@@ -11,8 +11,8 @@ using static MTool.Tests.Device.Config.DeviceConfigFixtures;
 namespace MTool.Tests.Hardware;
 
 /// <summary>
-/// The writable WMI2 source (plan asama15 15c-4): built only for the firmware the user consented to and only on an
-/// exact list entry; its gateway shares the live source's EC worker, so reads and writes queue on one thread.
+/// The writable WMI2 source (plan asama15 15c-4): built only for the firmware the window read and only on a
+/// listed family; its gateway shares the live source's EC worker, so reads and writes queue on one thread.
 /// </summary>
 public sealed class Wmi2ControlSourceTests : IDisposable
 {
@@ -21,10 +21,12 @@ public sealed class Wmi2ControlSourceTests : IDisposable
     private static readonly Wmi2FirmwareList List = Wmi2FirmwareList.Load(
         """
         {
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "sources": ["msi-ec d7fbbd8"],
           "exact": ["15M3EMS1.105"],
           "families": ["15M3EMS1.1"],
+          "addedFamilies": {},
+          "confirmed": {},
           "familyOverrides": {}
         }
         """,
@@ -51,8 +53,8 @@ public sealed class Wmi2ControlSourceTests : IDisposable
     private Wmi2LiveSource Live() =>
         new(_ec, new Wmi2WritableRegisters(_ec, _ec), _owned, new FakeEcLock(), () => true, _log);
 
-    private Wmi2ControlOptions Options(string consented = Firmware) =>
-        new(consented, List, PreStateStore.ForWmi2(_folder), () => _wmi2Only);
+    private Wmi2ControlOptions Options(string expected = Firmware) =>
+        new(expected, List, PreStateStore.ForWmi2(_folder), () => _wmi2Only, new Wmi2SessionLock());
 
     private async Task<Wmi2ControlOpening> Opening(Wmi2ControlOptions? options = null, CancellationToken cancellationToken = default)
     {
@@ -74,7 +76,7 @@ public sealed class Wmi2ControlSourceTests : IDisposable
     }
 
     [Fact]
-    public async Task The_consented_exact_firmware_gets_a_wmi2_gateway_on_the_same_worker()
+    public async Task A_listed_firmware_gets_a_wmi2_gateway_on_the_same_worker()
     {
         var source = await Create();
 
@@ -115,19 +117,29 @@ public sealed class Wmi2ControlSourceTests : IDisposable
     }
 
     [Theory]
-    [InlineData("15M3EMS1.104")] // consent for the firmware before an update
+    [InlineData("15M3EMS1.104")] // not what the window read
     [InlineData("")]
-    public async Task Consent_for_another_firmware_builds_nothing_and_closes_the_live_source(string consented)
+    public async Task A_firmware_that_reads_differently_builds_nothing_and_closes_the_live_source(string expected)
     {
-        await NotOpened(Wmi2ControlUnavailable.OtherFirmware, Options(consented));
+        await NotOpened(Wmi2ControlUnavailable.FirmwareUnreadable, Options(expected));
     }
 
     [Fact]
-    public async Task A_family_match_only_reads()
+    public async Task A_firmware_that_is_not_listed_only_reads()
     {
-        _firmware = "15M3EMS1.199";
+        _firmware = "15M3EMS2.105";
 
-        await NotOpened(Wmi2ControlUnavailable.NotExactFirmware, Options("15M3EMS1.199"));
+        await NotOpened(Wmi2ControlUnavailable.NotListedFirmware, Options("15M3EMS2.105"));
+    }
+
+    [Fact]
+    public async Task Another_version_of_a_listed_family_gets_control_too()
+    {
+        _firmware = "15M3EMS1.199"; // Kutay, 2026-12-23: a BIOS update must not close control
+
+        var source = await Create(Options("15M3EMS1.199"));
+
+        (await source!.Gateway.TestWmi2WritePathAsync()).Status.Should().Be(WriteStatus.Applied);
     }
 
     [Fact]
@@ -243,9 +255,9 @@ public sealed class Wmi2ControlSourceTests : IDisposable
     }
 
     [Fact]
-    public void Consent_is_the_permission_to_write_so_control_does_not_follow_the_settings_dry_run()
+    public void Control_does_not_follow_the_settings_dry_run()
     {
-        // Kutay, 2026-11-21: after the risk question, editing "dryRun" in settings.json is not asked of the user.
+        // Kutay, 2026-11-21: editing "dryRun" in settings.json is not asked of the user.
         typeof(Wmi2ControlOptions).GetProperties().Select(p => p.Name).Should().NotContain("DryRun");
         typeof(Wmi2ControlSource).GetMethod(nameof(Wmi2ControlSource.OpenAsync))!.GetParameters()
             .Select(p => p.Name).Should().NotContain("dryRun");

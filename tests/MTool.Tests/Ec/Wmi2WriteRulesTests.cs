@@ -18,10 +18,12 @@ public class Wmi2WriteRulesTests
     private static readonly Wmi2FirmwareList List = Wmi2FirmwareList.Load(
         """
         {
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "sources": ["msi-ec d7fbbd8"],
           "exact": ["15M3EMS1.105", "15M1IMS2.105", "14D3EMS1.116"],
           "families": ["15M3EMS1.1", "15M1IMS2.1", "14D3EMS1.1"],
+          "addedFamilies": {},
+          "confirmed": {},
           "familyOverrides": {
             "15M1IMS2.1": { "eco": "0xC6" },
             "14D3EMS1.1": { "high": "0xC0" }
@@ -134,7 +136,7 @@ public class Wmi2WriteRulesTests
     [Fact]
     public void Writing_back_keeps_every_other_rule()
     {
-        CheckRestore(0xD7, 0x9E, current: 0xD0, firmware: "15M3EMS1.199").Should().Be(Wmi2Rejection.NotExactFirmware);
+        CheckRestore(0xD7, 0x9E, current: 0xD0, firmware: "15M3EMS2.105").Should().Be(Wmi2Rejection.NotListedFirmware);
         CheckRestore(0xD7, 0x9E, current: 0x00).Should().Be(Wmi2Rejection.CurrentOutsideLayout);
         CheckRestore(0xEB, 0x0F, current: 0x00).Should().Be(Wmi2Rejection.NotWritable);
     }
@@ -249,28 +251,28 @@ public class Wmi2WriteRulesTests
     [MemberData(nameof(EveryChange))]
     public void Every_change_is_refused_on_a_family_match(Wmi2Change change, byte current)
     {
-        Refuses(Wmi2WriteRules.Plan(change, current, List, Fw("15M3EMS1.199")), Wmi2Rejection.NotExactFirmware);
+        Refuses(Wmi2WriteRules.Plan(change, current, List, Fw("15M3EMS2.105")), Wmi2Rejection.NotListedFirmware);
     }
 
     [Theory]
     [MemberData(nameof(EveryChange))]
     public void Every_change_is_refused_on_firmware_the_list_does_not_know(Wmi2Change change, byte current)
     {
-        Refuses(Wmi2WriteRules.Plan(change, current, List, Fw("14F1EMS1.112")), Wmi2Rejection.NotExactFirmware);
-        Refuses(Wmi2WriteRules.Plan(change, current, List, Fw("")), Wmi2Rejection.NotExactFirmware);
-        Refuses(Wmi2WriteRules.Plan(change, current, List, null), Wmi2Rejection.NotExactFirmware);
+        Refuses(Wmi2WriteRules.Plan(change, current, List, Fw("14F1EMS1.112")), Wmi2Rejection.NotListedFirmware);
+        Refuses(Wmi2WriteRules.Plan(change, current, List, Fw("")), Wmi2Rejection.NotListedFirmware);
+        Refuses(Wmi2WriteRules.Plan(change, current, List, null), Wmi2Rejection.NotListedFirmware);
     }
 
     [Fact]
     public void Check_also_refuses_a_valid_byte_on_a_family_match()
     {
-        Check(0xD2, 0xC4, current: 0xC1, firmware: "15M3EMS1.199").Should().Be(Wmi2Rejection.NotExactFirmware);
+        Check(0xD2, 0xC4, current: 0xC1, firmware: "15M3EMS2.105").Should().Be(Wmi2Rejection.NotListedFirmware);
     }
 
     [Fact]
     public void The_firmware_comes_before_the_register_in_the_checks()
     {
-        Check(0xEB, 0x0F, current: 0x00, firmware: "15M3EMS1.199").Should().Be(Wmi2Rejection.NotExactFirmware);
+        Check(0xEB, 0x0F, current: 0x00, firmware: "15M3EMS2.105").Should().Be(Wmi2Rejection.NotListedFirmware);
     }
 
     [Theory]
@@ -374,7 +376,7 @@ public class Wmi2WriteRulesTests
     [InlineData(Standard, 0xC5, Wmi2Rejection.ValueNotAllowed)] // MSI Center's fourth mode is not rewritten
     [InlineData(EcoC6, 0xC2, Wmi2Rejection.ValueNotAllowed)] // not this family's byte
     [InlineData(Standard, 0x00, Wmi2Rejection.CurrentOutsideLayout)]
-    [InlineData("15M3EMS1.199", 0xC1, Wmi2Rejection.NotExactFirmware)]
+    [InlineData("15M3EMS2.105", 0xC1, Wmi2Rejection.NotListedFirmware)]
     public void A_write_path_test_must_also_pass_every_rule(string firmware, byte current, Wmi2Rejection rejection)
     {
         Wmi2WriteRules.CheckWritePathTest(new RegisterWrite(0xD2, current), current, List, Fw(firmware)).Should().Be(rejection);
@@ -386,10 +388,12 @@ public class Wmi2WriteRulesTests
         var unvalidated = Wmi2FirmwareList.Parse(
             """
             {
-              "schemaVersion": 1,
+              "schemaVersion": 2,
               "sources": ["test"],
               "exact": ["15M1IMS2.105"],
               "families": ["15M1IMS2.1"],
+              "addedFamilies": {},
+              "confirmed": {},
               "familyOverrides": { "15M1IMS2.1": { "eco": "0xC0" } }
             }
             """);
@@ -402,10 +406,11 @@ public class Wmi2WriteRulesTests
     [Fact]
     public void A_list_with_a_malformed_exact_entry_refuses_instead_of_throwing()
     {
-        var unvalidated = new Wmi2FirmwareList(1, ["test"], ["15M"], [], new Dictionary<string, IReadOnlyDictionary<PerformanceMode, byte>>());
+        var unvalidated = Wmi2FirmwareList.Parse(
+            """{ "schemaVersion": 2, "sources": ["test"], "exact": ["15M"], "families": [], "addedFamilies": {}, "familyOverrides": {}, "confirmed": {} }""");
 
-        Refuses(Wmi2WriteRules.Plan(new Wmi2Change.Performance(PerformanceMode.High), 0xC1, unvalidated, Fw("15M")), Wmi2Rejection.ListInvalid);
-        Wmi2WriteRules.Check(new RegisterWrite(0xD2, 0xC4), 0xC1, unvalidated, Fw("15M")).Should().Be(Wmi2Rejection.ListInvalid);
+        Refuses(Wmi2WriteRules.Plan(new Wmi2Change.Performance(PerformanceMode.High), 0xC1, unvalidated, Fw("15M")), Wmi2Rejection.NotListedFirmware);
+        Wmi2WriteRules.Check(new RegisterWrite(0xD2, 0xC4), 0xC1, unvalidated, Fw("15M")).Should().Be(Wmi2Rejection.NotListedFirmware);
     }
 
     [Fact]

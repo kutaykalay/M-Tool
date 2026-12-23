@@ -42,4 +42,8 @@ public enum WriteStatus
     FailedUnrecovered,
 }
 
-public sealed record WriteOutcome(WriteStatus Status, IReadOnlyList<RegisterWrite> Planned, string Message);
+/// <param name="IsExperimental">
+/// From the experimental path of a WMI1 laptop: a failure there wrote the laptop's old value back and locks only
+/// this session (no factory fan table, no Cooler Boost, no lock file).
+/// </param>
+public sealed record WriteOutcome(WriteStatus Status, IReadOnlyList<RegisterWrite> Planned, string Message, bool IsExperimental = false);

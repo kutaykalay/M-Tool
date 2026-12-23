@@ -42,6 +42,8 @@ public sealed partial class ControlsViewModel : ObservableObject
         (ShowGpu, ShowFanProfiles, ShowCoolerBoost, ShowChargeLimit, ShowKeyboardBacklight) =
             (capabilities.GpuFan, capabilities.FanCurve, capabilities.CoolerBoost, capabilities.ChargeLimit, capabilities.KeyboardBacklight);
         PerformanceOptions = Array.AsReadOnly([.. capabilities.PerformanceModes.Select(m => new PerformanceOption(m, Texts.Mode(m)))]);
+        FanModeOptions = Array.AsReadOnly([.. capabilities.FanModes.Select(m => new FanModeOption(m, Texts.Fan(m)))]);
+        IsExperimental = control is IExperimentalControl;
         service.CatalogChanged += () => ui.Post(OnCatalogChanged);
     }
 
@@ -66,6 +68,27 @@ public sealed partial class ControlsViewModel : ObservableObject
     /// <summary>The performance buttons, in the record's order.</summary>
     public IReadOnlyList<PerformanceOption> PerformanceOptions { get; }
 
+    /// <summary>Experimental control's fan modes; empty on the P65, whose fan mode follows the profile.</summary>
+    public IReadOnlyList<FanModeOption> FanModeOptions { get; }
+
+    public bool ShowFanModes => FanModeOptions.Count > 0;
+
+    /// <summary>A listed WMI1 laptop that is not the P65: "Back to before M-Tool" and the on/off button are shown.</summary>
+    public bool IsExperimental { get; }
+
+    /// <summary>The user turned experimental control off.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowTurnOnExperimental), nameof(ShowTurnOffExperimental))]
+    public partial bool IsExperimentalReadOnly { get; private set; }
+
+    public bool ShowTurnOnExperimental => IsExperimental && IsExperimentalReadOnly;
+
+    public bool ShowTurnOffExperimental => IsExperimental && !IsExperimentalReadOnly;
+
+    /// <summary>Null for a mode without a name here (MSI's basic) and before the first read.</summary>
+    [ObservableProperty]
+    public partial FanMode? ActiveFanMode { get; private set; }
+
     public int ChargeLimitMin => EcWriteRules.MinChargeLimitPercent;
 
     public int ChargeLimitMax => EcWriteRules.MaxChargeLimitPercent;
@@ -74,6 +97,9 @@ public sealed partial class ControlsViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ActiveProfileLabel))]
     public partial string? ActiveProfile { get; private set; }
+
+    /// <summary>For the tray tooltip; null when the laptop's control has no fan profiles, so none is named.</summary>
+    public string? TooltipProfile => ShowFanProfiles ? ActiveProfileLabel : null;
 
     public string ActiveProfileLabel => ActiveProfile ?? (_tableImplausible ? Strings.Controls_FanTableImplausible : Strings.Controls_FanProfileUnrecognized);
 
@@ -122,13 +148,15 @@ public sealed partial class ControlsViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanWrite), nameof(CanWritePort))]
-    [NotifyCanExecuteChangedFor(nameof(SelectProfileCommand), nameof(SetPerformanceCommand), nameof(SetCoolerBoostCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectProfileCommand), nameof(SetPerformanceCommand), nameof(SetCoolerBoostCommand), nameof(SetFanModeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RevertExperimentalCommand), nameof(SetExperimentalReadOnlyCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyChargeLimitCommand), nameof(ReapplyCommand))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanWrite), nameof(CanWritePort), nameof(CanChangeKeyboardBacklight), nameof(CanMoveChargeSlider))]
-    [NotifyCanExecuteChangedFor(nameof(SelectProfileCommand), nameof(SetPerformanceCommand), nameof(SetCoolerBoostCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectProfileCommand), nameof(SetPerformanceCommand), nameof(SetCoolerBoostCommand), nameof(SetFanModeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RevertExperimentalCommand), nameof(SetExperimentalReadOnlyCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyChargeLimitCommand), nameof(ReapplyCommand))]
     public partial WriteMode WriteMode { get; private set; }
 
@@ -171,6 +199,7 @@ public sealed partial class ControlsViewModel : ObservableObject
         var access = _control.Access;
         WriteMode = access.WriteMode;
         PortFeaturesAvailable = access.PortFeaturesAvailable;
+        IsExperimentalReadOnly = access.Experimental is { ReadOnly: true };
         _status.SetAccess(access);
 
         ControlState state;
@@ -278,6 +307,26 @@ public sealed partial class ControlsViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(CanWrite))]
     private Task SetPerformanceAsync(PerformanceMode mode) => RunAsync(PortUse.None, () => _service.SetPerformanceAsync(mode));
+
+    [RelayCommand(CanExecute = nameof(CanWrite))]
+    private Task SetFanModeAsync(FanMode mode) => RunAsync(PortUse.None, () => _service.SetFanModeAsync(mode));
+
+    [RelayCommand(CanExecute = nameof(CanWrite))]
+    private Task RevertExperimentalAsync() => RunAsync(PortUse.None, _service.RevertExperimentalAsync);
+
+    /// <summary>Turns experimental control off or on again; nothing is written. A choice that cannot be saved holds for this session.</summary>
+    [RelayCommand(CanExecute = nameof(CanSwitchExperimental))]
+    private async Task SetExperimentalReadOnlyAsync(bool readOnly)
+    {
+        var result = await _service.SetExperimentalReadOnlyAsync(readOnly);
+        await RefreshAsync(PortUse.None);
+        if (result.SaveWarning is { } warning)
+        {
+            _status.ShowWarning(warning);
+        }
+    }
+
+    private bool CanSwitchExperimental() => IsExperimental && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanWritePort))]
     private Task SetCoolerBoostAsync(bool on) => RunAsync(PortUse.Allowed, () => _service.SetCoolerBoostAsync(on));
@@ -451,6 +500,7 @@ public sealed partial class ControlsViewModel : ObservableObject
         _performanceRaw = state.PerformanceRaw;
         ActiveProfile = MatchedProfileName(state);
         ActivePerformance = state.Performance;
+        ActiveFanMode = state.FanMode;
         OnPropertyChanged(nameof(PerformanceLabel));
         _portStateKnown = state.Port is not null;
         CoolerBoostOn = state.Port?.CoolerBoostOn;
@@ -467,3 +517,6 @@ public sealed partial class ControlsViewModel : ObservableObject
 
 /// <summary>One performance button: the mode it writes and its label.</summary>
 public sealed record PerformanceOption(PerformanceMode Mode, string Name);
+
+/// <summary>One fan mode button of experimental control: the mode it writes and its label.</summary>
+public sealed record FanModeOption(FanMode Mode, string Name);

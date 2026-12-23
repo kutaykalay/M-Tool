@@ -130,7 +130,7 @@ public sealed class SettingsStoreTests : IDisposable
     [Theory]
     [InlineData("""{ "desired": { "fanProfile": "Cool", "chargeLimitPercent": "x" } }""")]
     [InlineData("""{ "desired": { "fanProfile": "Cool", "performance": 7 } }""")]
-    [InlineData("""{ "desired": { "fanProfile": "Cool", "performance": "Turbo" } }""")]
+    [InlineData("""{ "desired": { "fanProfile": "Cool", "performance": "Overdrive" } }""")]
     public void Unusable_desired_state_sets_the_file_aside(string json)
     {
         File.WriteAllText(SettingsPath, json);
@@ -547,7 +547,7 @@ public sealed class SettingsStoreTests : IDisposable
     [Fact]
     public void An_unknown_performance_name_in_a_power_pair_sets_the_file_aside()
     {
-        File.WriteAllText(SettingsPath, """{ "powerSwitch": { "enabled": true, "ac": { "fanProfile": "Cool", "performance": "Turbo" } } }""");
+        File.WriteAllText(SettingsPath, """{ "powerSwitch": { "enabled": true, "ac": { "fanProfile": "Cool", "performance": "Overdrive" } } }""");
 
         var result = new SettingsStore(_folder).Load();
 
@@ -614,35 +614,28 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void The_experimental_wmi2_consent_round_trips_in_the_file()
+    public void The_experimental_choice_round_trips_and_is_on_by_default()
     {
         var store = new SettingsStore(_folder);
-        var consent = new Wmi2ExperimentalConsent("15M3EMS1.105", new DateTimeOffset(2026, 10, 26, 18, 0, 0, TimeSpan.FromHours(3)));
+        AppSettings.Default.ExperimentalReadOnly.Should().BeFalse("experimental control is on until the user turns it off");
 
-        store.Save(AppSettings.Default with { ExperimentalWmi2 = consent });
+        store.Save(AppSettings.Default with { ExperimentalReadOnly = true });
 
-        store.Load().Settings.ExperimentalWmi2.Should().Be(consent);
-        File.ReadAllText(SettingsPath).Should().Contain("\"experimentalWmi2\"").And.Contain("\"firmware\": \"15M3EMS1.105\"");
+        store.Load().Settings.ExperimentalReadOnly.Should().BeTrue();
+        (AppSettings.Default with { ExperimentalReadOnly = true }).Should().NotBe(AppSettings.Default);
     }
 
     [Fact]
-    public void A_file_without_the_experimental_consent_loads_with_it_off_and_keeps_its_version()
+    public void A_0_18_file_with_the_old_consent_still_loads()
     {
-        File.WriteAllText(SettingsPath, """{ "schemaVersion": 1, "dryRun": false }""");
+        File.WriteAllText(SettingsPath, """
+            { "schemaVersion": 1, "dryRun": false, "experimentalWmi2": { "firmware": "15M3EMS1.105", "at": "2026-10-26T18:00:00+03:00" } }
+            """);
 
         var result = new SettingsStore(_folder).Load();
 
         result.Warning.Should().BeNull();
-        result.Settings.ExperimentalWmi2.Should().BeNull();
-        AppSettings.Default.ExperimentalWmi2.Should().BeNull("experimental control is off until the user turns it on");
-        result.Settings.SchemaVersion.Should().Be(1);
-    }
-
-    [Fact]
-    public void Settings_that_differ_only_in_the_experimental_consent_are_not_equal()
-    {
-        (AppSettings.Default with { ExperimentalWmi2 = new Wmi2ExperimentalConsent("15M3EMS1.105", DateTimeOffset.UnixEpoch) })
-            .Should().NotBe(AppSettings.Default);
+        result.Settings.Should().Be(AppSettings.Default with { DryRun = false });
     }
 
     [Fact]

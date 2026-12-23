@@ -13,6 +13,15 @@ internal static class Texts
         PerformanceMode.High => Strings.Mode_High,
         PerformanceMode.Balanced => Strings.Mode_Balanced,
         PerformanceMode.Eco => Strings.Mode_Eco,
+        PerformanceMode.Turbo => Strings.Mode_Turbo,
+        _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
+    };
+
+    public static string Fan(FanMode mode) => mode switch
+    {
+        FanMode.Auto => Strings.Wmi2_FanAuto,
+        FanMode.Silent => Strings.Wmi2_FanSilent,
+        FanMode.Advanced => Strings.Wmi2_FanAdvanced,
         _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
     };
 }

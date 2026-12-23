@@ -13,7 +13,8 @@
             <TextBlock x:Name="ProblemText" TextWrapping="Wrap" />
             <StackPanel Visibility="{Binding Live, Converter={StaticResource NotNullToVisible}}">
                 <TextBlock Style="{StaticResource Section}" Margin="2,12,0,6" Text="{x:Static res:Strings.Wmi2_SectionTitle}" />
-                <Border Style="{StaticResource Band}" Margin="0,0,0,8" Tag="{x:Static vm:MessageKind.Warning}">
+                <Border Style="{StaticResource Band}" Margin="0,0,0,8" Tag="{x:Static vm:MessageKind.Warning}"
+                        Visibility="{Binding Controls.ShowBand, FallbackValue=Visible, Converter={StaticResource BoolToVisible}}">
                     <!-- What control writes while it is open, what reading is otherwise. -->
                     <TextBlock Text="{Binding Controls.Band, FallbackValue={x:Static res:Strings.Wmi2_ExperimentalBand}}" TextWrapping="Wrap" />
                 </Border>

@@ -12,10 +12,12 @@ public class Wmi2FirmwareListTests
 
     private const string ValidJson = """
         {
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "sources": ["msi-ec d7fbbd8"],
           "exact": ["15M3EMS1.105", "15M3EMS1.113", "15M1IMS2.105", "14D3EMS1.116"],
           "families": ["15M3EMS1.1", "15M1IMS2.1", "14D3EMS1.1"],
+          "addedFamilies": {},
+          "confirmed": {},
           "familyOverrides": {
             "15M1IMS2.1": { "eco": "0xC6" },
             "14D3EMS1.1": { "high": "0xC0" }
@@ -106,23 +108,24 @@ public class Wmi2FirmwareListTests
 
     [Theory]
     [InlineData("15M1IMS2.105", PerformanceMode.Eco, 0xC6)]
+    [InlineData("15M1IMS2.199", PerformanceMode.Eco, 0xC6)] // a family is enough
     [InlineData("15M1IMS2.105", PerformanceMode.High, 0xC4)]
     [InlineData("15M1IMS2.105", PerformanceMode.Balanced, 0xC1)]
     [InlineData("14D3EMS1.116", PerformanceMode.High, 0xC0)]
     [InlineData("14D3EMS1.116", PerformanceMode.Eco, 0xC2)]
     [InlineData("15M3EMS1.105", PerformanceMode.Eco, 0xC2)]
     [InlineData("15M3EMS1.105", PerformanceMode.High, 0xC4)]
-    public void An_exact_firmware_gets_the_family_override_or_the_standard_byte(string firmware, PerformanceMode mode, byte expected)
+    public void A_listed_firmware_gets_the_family_override_or_the_standard_byte(string firmware, PerformanceMode mode, byte expected)
     {
         Valid().PerformanceByte(Fw(firmware), mode).Should().Be(expected);
     }
 
     [Theory]
-    [InlineData("15M1IMS2.199")] // family only: read-only
+    [InlineData("15M1IMS2.1")] // as long as a family, but no complete firmware
     [InlineData("16Q4EMS2.107")]
     [InlineData("15M1")]
     [InlineData("")]
-    public void Only_an_exact_firmware_gets_a_byte(string firmware)
+    public void Only_a_listed_complete_firmware_gets_a_byte(string firmware)
     {
         Valid().PerformanceByte(Fw(firmware), PerformanceMode.Eco).Should().BeNull();
         Valid().PerformanceByte(null, PerformanceMode.Eco).Should().BeNull();
@@ -206,7 +209,7 @@ public class Wmi2FirmwareListTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(2)]
+    [InlineData(1)]
     public void Rejects_an_unknown_schema_version(int version)
     {
         Rejects(Valid() with { SchemaVersion = version }, "schemaVersion");
@@ -219,9 +222,9 @@ public class Wmi2FirmwareListTests
     }
 
     [Fact]
-    public void Rejects_an_empty_exact_list()
+    public void Rejects_a_list_without_families()
     {
-        Rejects(With(exact: [], families: [], overrides: new Dictionary<string, IReadOnlyDictionary<PerformanceMode, byte>>()), "exact cannot be empty");
+        Rejects(With(exact: [], families: [], overrides: new Dictionary<string, IReadOnlyDictionary<PerformanceMode, byte>>()), "families cannot be empty");
     }
 
     [Theory]
@@ -295,9 +298,58 @@ public class Wmi2FirmwareListTests
     }
 
     [Fact]
-    public void Rejects_a_family_without_firmware()
+    public void A_family_needs_no_full_firmware_string()
     {
-        Rejects(With(families: [.. Valid().Families, "1822EMS1.1"]), "no exact firmware");
+        // msi-ec lists families only since December 2026.
+        Wmi2FirmwareList.Validate(With(families: [.. Valid().Families, "1822EMS1.1"]), Catalog).Should().BeEmpty();
+        Wmi2FirmwareList.Validate(With(exact: []), Catalog).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_family_added_by_hand_counts_like_a_listed_one()
+    {
+        var list = Valid() with { AddedFamilies = new Dictionary<string, string> { ["15PLIMS1.1"] = "GhostDeck #297" } };
+
+        Wmi2FirmwareList.Validate(list, Catalog).Should().BeEmpty();
+        list.Match(Fw("15PLIMS1.106")).Should().Be(MatchKind.Family);
+        list.IsListed(Fw("15PLIMS1.106")).Should().BeTrue();
+        list.PerformanceByte(Fw("15PLIMS1.106"), PerformanceMode.High).Should().Be(0xC4);
+    }
+
+    [Theory]
+    [InlineData("15PLIMS1", "GhostDeck #297", "10 characters")]
+    [InlineData("15PLIMS1.1", " ", "where it comes from")]
+    [InlineData("15M3EMS1.1", "GhostDeck #297", "listed twice")]
+    [InlineData("16Q4EMS2.1", "GhostDeck #297", "device record")]
+    public void Rejects_a_bad_added_family(string family, string source, string pattern)
+    {
+        Rejects(Valid() with { AddedFamilies = new Dictionary<string, string> { [family] = source } }, pattern);
+    }
+
+    [Fact]
+    public void Only_a_confirmed_family_is_confirmed_and_it_must_be_listed()
+    {
+        var list = Valid() with { Confirmed = new Dictionary<string, string> { ["15M3EMS1.1"] = "M-Tool-reports #99" } };
+
+        Wmi2FirmwareList.Validate(list, Catalog).Should().BeEmpty();
+        list.IsConfirmed(Fw("15M3EMS1.199")).Should().BeTrue();
+        list.IsConfirmed(Fw("15M1IMS2.105")).Should().BeFalse();
+        list.IsConfirmed(null).Should().BeFalse();
+        Rejects(Valid() with { Confirmed = new Dictionary<string, string> { ["1822EMS1.1"] = "#99" } }, "confirmed");
+    }
+
+    [Theory]
+    [InlineData("15M3EMS1.105", true)]
+    [InlineData("15M3EMS1.199", true)]
+    [InlineData("15M3EMS1.1", false)] // a cut-off string never opens writes
+    [InlineData("15M3EMS1.10\n", false)]
+    [InlineData("15M3EMS2.105", false)]
+    [InlineData("16Q4EMS2.107", false)]
+    [InlineData("", false)]
+    public void Only_a_complete_firmware_of_a_listed_family_is_listed(string firmware, bool expected)
+    {
+        Valid().IsListed(Fw(firmware)).Should().Be(expected);
+        Valid().IsListed(null).Should().BeFalse();
     }
 
     [Fact]
@@ -397,9 +449,9 @@ public class Wmi2FirmwareListTests
     [InlineData("\"0xC6\"", "198")] // a byte as a number
     [InlineData("\"0xC6\"", "\"C6\"")] // a byte without 0x
     [InlineData("\"0xC6\"", "\"0x1C6\"")] // above 0xFF
-    [InlineData("\"schemaVersion\": 1,", "")] // missing value field
+    [InlineData("\"schemaVersion\": 2,", "")] // missing value field
     [InlineData("\"families\": [\"15M3EMS1.1\", \"15M1IMS2.1\", \"14D3EMS1.1\"],", "")] // missing list
-    [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"schemaVersion\": 1,")] // repeated field
+    [InlineData("\"schemaVersion\": 2,", "\"schemaVersion\": 2, \"schemaVersion\": 2,")] // repeated field
     [InlineData("{ \"eco\": \"0xC6\" }", "{ \"eco\": \"0xC6\", \"eco\": \"0xC6\" }")] // repeated mode
     [InlineData("\"14D3EMS1.1\": { \"high\": \"0xC0\" }", "\"14D3EMS1.1\": { \"high\": \"0xC0\" }, \"14D3EMS1.1\": { \"high\": \"0xC0\" }")] // repeated family
     public void Parse_rejects_anything_but_the_exact_shape(string from, string to)

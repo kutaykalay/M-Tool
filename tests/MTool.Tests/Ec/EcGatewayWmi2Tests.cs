@@ -19,10 +19,12 @@ public sealed class EcGatewayWmi2Tests : IDisposable
     private static readonly Wmi2FirmwareList List = Wmi2FirmwareList.Load(
         """
         {
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "sources": ["msi-ec d7fbbd8"],
           "exact": ["15M3EMS1.105", "15M1IMS2.105"],
           "families": ["15M3EMS1.1", "15M1IMS2.1"],
+          "addedFamilies": {},
+          "confirmed": {},
           "familyOverrides": { "15M1IMS2.1": { "eco": "0xC6" } }
         }
         """,
@@ -35,6 +37,7 @@ public sealed class EcGatewayWmi2Tests : IDisposable
     private readonly ListLog _log = new();
     private readonly EcWorker _worker;
     private readonly string _folder = Directory.CreateTempSubdirectory("mtool-wmi2-gateway-").FullName;
+    private readonly Wmi2SessionLock _sessionLock = new();
     private bool _wmi2Only = true;
 
     public EcGatewayWmi2Tests() =>
@@ -50,8 +53,8 @@ public sealed class EcGatewayWmi2Tests : IDisposable
     private PreStateStore Store => PreStateStore.ForWmi2(_folder);
 
     private Wmi2GatewaySetup Setup(string? firmware = Standard) =>
-        new(List, firmware is null ? null : new FirmwareInfo(firmware, ""), Consented: true, Layout: Verified,
-            PreState: Store, IsWmi2Only: () => _wmi2Only, DryRun: false, Now: () => Now);
+        new(List, firmware is null ? null : new FirmwareInfo(firmware, ""), Layout: Verified,
+            PreState: Store, IsWmi2Only: () => _wmi2Only, SessionLock: _sessionLock, DryRun: false, Now: () => Now);
 
     private EcGateway Gateway(Wmi2GatewaySetup? setup = null) => new(_worker, setup ?? Setup(), _log);
 
@@ -135,10 +138,9 @@ public sealed class EcGatewayWmi2Tests : IDisposable
 
     public static TheoryData<string, Wmi2WriteBlock> ClosedSetups => new()
     {
-        { "no consent", Wmi2WriteBlock.NoConsent },
         { "layout", Wmi2WriteBlock.LayoutNotVerified },
-        { "family only", Wmi2WriteBlock.NotExactFirmware },
-        { "no firmware", Wmi2WriteBlock.NotExactFirmware },
+        { "not listed", Wmi2WriteBlock.NotListedFirmware },
+        { "no firmware", Wmi2WriteBlock.NotListedFirmware },
     };
 
     [Theory]
@@ -147,9 +149,8 @@ public sealed class EcGatewayWmi2Tests : IDisposable
     {
         var setup = closed switch
         {
-            "no consent" => Setup() with { Consented = false },
             "layout" => Setup() with { Layout = Wmi2LayoutCheck.Check(new Wmi2Status(0x02, 0x00, 0x0D, 0xE4)) },
-            "family only" => Setup("15M3EMS1.199"),
+            "not listed" => Setup("15M3EMS2.105"),
             _ => Setup(firmware: null),
         };
 
@@ -679,11 +680,32 @@ public sealed class EcGatewayWmi2Tests : IDisposable
     [Fact]
     public async Task Revert_without_a_snapshot_writes_nothing()
     {
-        var gateway = Gateway(Setup() with { Consented = false });
+        var gateway = Gateway();
 
         var outcomes = await gateway.RevertWmi2Async();
 
         outcomes.Should().OnlyContain(o => o.Status == WriteStatus.Rejected);
         _ec.Writes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_failed_write_keeps_a_gateway_opened_later_in_the_same_run_locked()
+    {
+        // Turning control off and on, or stopping the live values, builds a new gateway: that must not clear the lock.
+        var first = await TestedGateway();
+        _sessionLock.Reason.Should().BeNull();
+        _ec.IgnoresWrites = true;
+        (await first.ApplyWmi2Async(new Wmi2Change.Performance(PerformanceMode.High))).Status
+            .Should().BeOneOf(WriteStatus.FailedRecovered, WriteStatus.FailedUnrecovered);
+        _ec.IgnoresWrites = false;
+        var before = _ec.Writes.Count;
+
+        var reopened = Gateway();
+        var test = await reopened.TestWmi2WritePathAsync();
+        var change = await reopened.ApplyWmi2Async(new Wmi2Change.CoolerBoost(true));
+
+        test.Block.Should().Be(Wmi2WriteBlock.SessionLocked);
+        change.Block.Should().Be(Wmi2WriteBlock.SessionLocked);
+        _ec.Writes.Should().HaveCount(before);
     }
 }

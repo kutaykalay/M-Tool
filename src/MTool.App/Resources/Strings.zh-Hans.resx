@@ -643,10 +643,7 @@
     <value>MSI 软件正在运行（例如 MSI Center）；它可能会撤销你的设置。</value>
   </data>
   <data name="Wmi2_ControlEnable" xml:space="preserve">
-    <value>开启实验性控制…</value>
-  </data>
-  <data name="Wmi2_ControlConfirm" xml:space="preserve">
-    <value>为这台笔记本电脑开启实验性控制？&#10;&#10;之后 M-Tool 可以更改 Cooler Boost、性能模式、风扇模式（自动或静音）和充电上限。M-Tool 尚未在此型号上测试：msi-ec 列出了这个固件，但错误的值可能使风扇、性能或充电的表现与你预期的不同。&#10;&#10;没有试运行：你更改的每个开关都会立即写入笔记本电脑。M-Tool 会先检查每个值并读回。第一次更改前，它会保存使用 M-Tool 之前的值；"恢复到使用 M-Tool 之前"会把它们写回。MSI Center 也可以重新设置所有内容。&#10;&#10;BIOS 更新后会再次询问。</value>
+    <value>开启实验性控制</value>
   </data>
   <data name="Wmi2_ControlBand" xml:space="preserve">
     <value>实验性控制已开启：M-Tool 只在你更改开关时写入。</value>
@@ -660,14 +657,8 @@
   <data name="Wmi2_ControlOpening" xml:space="preserve">
     <value>正在打开实验性控制…</value>
   </data>
-  <data name="Wmi2_ControlNotExact" xml:space="preserve">
-    <value>实验性控制仅适用于 msi-ec 列表中明确列出的固件。这台笔记本电脑的固件不在其中，因此 M-Tool 只读取。</value>
-  </data>
   <data name="Wmi2_ControlListUnavailable" xml:space="preserve">
     <value>无法加载 msi-ec 列表，因此实验性控制已关闭。</value>
-  </data>
-  <data name="Wmi2_ControlFirmwareChanged" xml:space="preserve">
-    <value>自你开启实验性控制以来，固件已更改（BIOS 更新）。请重新开启以继续。</value>
   </data>
   <data name="Wmi2_ControlNotWmi2" xml:space="preserve">
     <value>这台笔记本电脑没有以 WMI2 笔记本电脑的方式响应，因此未打开实验性控制。</value>
@@ -941,5 +932,20 @@
   </data>
   <data name="Session_PawnIoMissing" xml:space="preserve">
     <value>未安装 PawnIO，因此 Cooler Boost 和充电上限已隐藏。要使用它们，请安装 PawnIO（在管理员命令提示符中：{0}），然后重新启动 M-Tool。</value>
+  </data>
+  <data name="Mode_Turbo" xml:space="preserve">
+    <value>狂暴</value>
+  </data>
+  <data name="Main_SectionFanMode" xml:space="preserve">
+    <value>风扇模式</value>
+  </data>
+  <data name="Status_ExperimentalControl" xml:space="preserve">
+    <value>实验性功能：M-Tool 尚未在此机型上试用过（固件 {0}）。只有在您按下按钮时才会写入。</value>
+  </data>
+  <data name="Status_ExperimentalReadOnly" xml:space="preserve">
+    <value>实验性控制已关闭（固件 {0}）：M-Tool 仅读取。</value>
+  </data>
+  <data name="Wmi2_ControlNotListed" xml:space="preserve">
+    <value>实验性控制仅适用于 M-Tool 拥有数据的笔记本电脑。此笔记本电脑的固件不在其中，因此 M-Tool 仅读取。</value>
   </data>
 </root>

@@ -189,8 +189,7 @@ public static class EcSubmission
     }
 
     /// <summary>
-    /// Only after an experimental write (plan asama15 15a-2). Writes happen only on an exact firmware match, so the
-    /// match is always "exact". The server takes a firmware of exactly 12 characters: any other, or one the cleaning had to change (a
+    /// Only after an experimental write (plan asama15 15a-2). The server takes a firmware of exactly 12 characters: any other, or one the cleaning had to change (a
     /// private name masked to the same length), leaves the whole block out rather than have the whole submission refused.
     /// </summary>
     private static void WriteExperimental(Utf8JsonWriter json, ExperimentalSession? session, Cleaner text)
@@ -202,7 +201,7 @@ public static class EcSubmission
 
         json.WriteStartObject("experimental");
         json.WriteString("firmware", firmware);
-        json.WriteString("match", "exact");
+        json.WriteString("match", session.ExactFirmware ? "exact" : "family");
         json.WriteStartObject("layoutCheck");
         json.WriteString("status", session.LayoutVerified ? "ok" : "failed");
         json.WriteStartObject("bytes");

@@ -15,6 +15,12 @@ public sealed class DeviceLayout
     private const string CpuFanId = "cpu";
     private const string GpuFanId = "gpu";
 
+    // The buttons' order, strongest first; advanced has none: it needs a fan table.
+    private static readonly PerformanceMode[] OfferedModes =
+        [Device.PerformanceMode.Turbo, Device.PerformanceMode.High, Device.PerformanceMode.Balanced, Device.PerformanceMode.Eco];
+
+    private static readonly FanMode[] OfferedFanModes = [Device.FanMode.Auto, Device.FanMode.Silent];
+
     private readonly FrozenDictionary<byte, PerformanceMode> _performanceModes;
     private readonly FrozenDictionary<byte, FanMode> _fanModes;
     private readonly FrozenDictionary<byte, int> _keyboardBacklightLevels;
@@ -58,6 +64,20 @@ public sealed class DeviceLayout
         (Wmi, WatchedRegisters) = (source.Wmi, source.WatchedRegisters);
         (_performanceModes, _fanModes) = (source._performanceModes, source._fanModes);
         Capabilities = capabilities;
+    }
+
+    /// <summary>A copy that reads and offers the modes of an experimental WMI1 group.</summary>
+    private DeviceLayout(DeviceLayout source, Wmi1Group group)
+        : this(source, source.Capabilities with
+        {
+            FanCurve = false, // the fan speeds come with 17b; the P65's profiles never apply here
+            KeyboardBacklight = false,
+            PerformanceModes = Array.AsReadOnly([.. OfferedModes.Where(group.Performance.ContainsKey)]),
+            FanModes = Array.AsReadOnly([.. OfferedFanModes.Where(group.FanModes.ContainsKey)]),
+        })
+    {
+        _performanceModes = group.Performance.ToFrozenDictionary(m => m.Value, m => m.Key);
+        _fanModes = group.FanModes.ToFrozenDictionary(m => m.Value, m => m.Key);
     }
 
     /// <summary>The record this layout came from, for the log.</summary>
@@ -110,6 +130,12 @@ public sealed class DeviceLayout
     /// </summary>
     public DeviceLayout WithoutPortFeatures() =>
         new(this, Capabilities with { CoolerBoost = false, ChargeLimit = false });
+
+    /// <summary>
+    /// For experimental control on a listed WMI1 laptop: the registers stay, the mode bytes are the group's, and only
+    /// the controls that path has are offered.
+    /// </summary>
+    public DeviceLayout WithExperimentalModes(Wmi1Group group) => new(this, group);
 
     /// <exception cref="ArgumentException">
     /// The record is invalid or has no layout yet (one fan, no WMI1, no performance or fan mode). The message is

@@ -643,10 +643,7 @@
     <value>MSI yazılımı açık (ör. MSI Center); ayarlarınızı geri alabilir.</value>
   </data>
   <data name="Wmi2_ControlEnable" xml:space="preserve">
-    <value>Deneysel kontrolü aç…</value>
-  </data>
-  <data name="Wmi2_ControlConfirm" xml:space="preserve">
-    <value>Bu dizüstü için deneysel kontrol açılsın mı?&#10;&#10;M-Tool bundan sonra Cooler Boost'u, performans modunu, fan modunu (otomatik ya da sessiz) ve şarj limitini değiştirebilir. M-Tool bu modelde test edilmedi: msi-ec bu firmware'i listeliyor, ama yanlış bir değer fanların, performansın ya da şarjın beklediğinizden farklı davranmasına yol açabilir.&#10;&#10;Deneme çalıştırması yok: değiştirdiğiniz her anahtar hemen dizüstüne yazılır. M-Tool her değeri önce kontrol eder ve geri okur. İlk değişiklikten önce M-Tool öncesindeki değerleri kaydeder; "M-Tool öncesine dön" bunları geri yazar. MSI Center da her şeyi yeniden ayarlayabilir.&#10;&#10;BIOS güncellemesinden sonra yeniden sorulur.</value>
+    <value>Deneysel kontrolü aç</value>
   </data>
   <data name="Wmi2_ControlBand" xml:space="preserve">
     <value>Deneysel kontrol açık: M-Tool yalnızca siz bir anahtarı değiştirdiğinizde yazar.</value>
@@ -660,14 +657,8 @@
   <data name="Wmi2_ControlOpening" xml:space="preserve">
     <value>Deneysel kontrol açılıyor…</value>
   </data>
-  <data name="Wmi2_ControlNotExact" xml:space="preserve">
-    <value>Deneysel kontrol yalnızca msi-ec listesinde birebir geçen firmware'ler içindir. Bu dizüstünün firmware'i bunlardan biri değil, bu yüzden M-Tool yalnızca okur.</value>
-  </data>
   <data name="Wmi2_ControlListUnavailable" xml:space="preserve">
     <value>msi-ec listesi yüklenemedi, bu yüzden deneysel kontrol kapalı.</value>
-  </data>
-  <data name="Wmi2_ControlFirmwareChanged" xml:space="preserve">
-    <value>Deneysel kontrolü açtığınızdan beri firmware değişti (BIOS güncellemesi). Devam etmek için yeniden açın.</value>
   </data>
   <data name="Wmi2_ControlNotWmi2" xml:space="preserve">
     <value>Dizüstü WMI2'li bir dizüstü gibi yanıt vermedi, bu yüzden deneysel kontrol açılmadı.</value>
@@ -941,5 +932,20 @@
   </data>
   <data name="Session_PawnIoMissing" xml:space="preserve">
     <value>PawnIO kurulu değil, bu yüzden Cooler Boost ve şarj limiti gizli. Kullanmak için kurun (yönetici komut isteminde: {0}) ve M-Tool'u yeniden başlatın.</value>
+  </data>
+  <data name="Mode_Turbo" xml:space="preserve">
+    <value>Turbo</value>
+  </data>
+  <data name="Main_SectionFanMode" xml:space="preserve">
+    <value>FAN MODU</value>
+  </data>
+  <data name="Status_ExperimentalControl" xml:space="preserve">
+    <value>Deneysel: M-Tool bu modelde denenmedi (firmware {0}). Yalnızca siz bir düğmeye bastığınızda yazar.</value>
+  </data>
+  <data name="Status_ExperimentalReadOnly" xml:space="preserve">
+    <value>Deneysel kontrol kapalı (firmware {0}): M-Tool yalnızca okur.</value>
+  </data>
+  <data name="Wmi2_ControlNotListed" xml:space="preserve">
+    <value>Deneysel kontrol yalnızca M-Tool'da verisi olan dizüstüler içindir. Bu dizüstünün firmware'i bunlardan biri değil, bu yüzden M-Tool yalnızca okur.</value>
   </data>
 </root>

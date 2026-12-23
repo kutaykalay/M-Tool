@@ -114,9 +114,6 @@
   <data name="Settings_InvalidChargeLimit" xml:space="preserve">
     <value>无效的充电上限（{0}%）；必须为 {1}–{2}%，已忽略。</value>
   </data>
-  <data name="Settings_InvalidExperimentalWmi2" xml:space="preserve">
-    <value>实验性 WMI2 控制的设置不完整或无效；实验性控制已关闭。可在 WMI2 窗口中重新开启。</value>
-  </data>
   <data name="Settings_PairMissingAc" xml:space="preserve">
     <value>未找到接通电源时使用的风扇配置（{0}）；切换到电源时保留当前设置。</value>
   </data>
@@ -287,5 +284,17 @@
   </data>
   <data name="PortGuard_Changed" xml:space="preserve">
     <value>端口访问更改了其他寄存器：{0}。</value>
+  </data>
+  <data name="Write_OutsideLayout" xml:space="preserve">
+    <value>笔记本电脑中存有 M-Tool 未预期的值（{0}），因此未写入任何内容。</value>
+  </data>
+  <data name="Write_ValueNotAllowed" xml:space="preserve">
+    <value>此机型不支持该设置。未写入任何内容。</value>
+  </data>
+  <data name="Write_AlreadySet" xml:space="preserve">
+    <value>已是该设置：未写入任何内容。</value>
+  </data>
+  <data name="Write_LockReadOnly" xml:space="preserve">
+    <value>实验性控制已关闭。</value>
   </data>
 </root>

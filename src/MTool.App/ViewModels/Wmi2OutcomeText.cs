@@ -28,8 +28,7 @@ internal static class Wmi2OutcomeText
     {
         Wmi2ControlUnavailable.NotWmi2 => Strings.Wmi2_ControlNotWmi2,
         Wmi2ControlUnavailable.FirmwareUnreadable => Strings.Wmi2_ControlFirmwareUnreadable,
-        Wmi2ControlUnavailable.OtherFirmware => Strings.Wmi2_ControlFirmwareChanged,
-        _ => Strings.Wmi2_ControlNotExact,
+        _ => Strings.Wmi2_ControlNotListed,
     };
 
     /// <summary>
@@ -100,7 +99,7 @@ internal static class Wmi2OutcomeText
     private static string Block(Wmi2WriteBlock block) => block switch
     {
         Wmi2WriteBlock.NotWmi2Only => Strings.Wmi2_RefusedNotWmi2Only,
-        Wmi2WriteBlock.NotExactFirmware => Strings.Wmi2_ControlNotExact,
+        Wmi2WriteBlock.NotListedFirmware => Strings.Wmi2_ControlNotListed,
         Wmi2WriteBlock.LayoutNotVerified => Strings.Wmi2_RefusedOutsideLayout,
         Wmi2WriteBlock.NoPreState => Strings.Wmi2_RefusedNoPreState,
         Wmi2WriteBlock.SessionLocked => Strings.Wmi2_RefusedLocked,
@@ -110,7 +109,7 @@ internal static class Wmi2OutcomeText
 
     private static string Rejection(Wmi2Rejection rejection) => rejection switch
     {
-        Wmi2Rejection.NotExactFirmware => Strings.Wmi2_ControlNotExact,
+        Wmi2Rejection.NotListedFirmware => Strings.Wmi2_ControlNotListed,
         Wmi2Rejection.ValueNotAllowed => Strings.Wmi2_RefusedValue,
         Wmi2Rejection.CurrentOutsideLayout => Strings.Wmi2_RefusedOutsideLayout,
         Wmi2Rejection.ListInvalid => Strings.Wmi2_RefusedListInvalid,

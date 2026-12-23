@@ -643,10 +643,7 @@
     <value>MSI-Software läuft (z. B. MSI Center); sie kann Ihre Einstellungen rückgängig machen.</value>
   </data>
   <data name="Wmi2_ControlEnable" xml:space="preserve">
-    <value>Experimentelle Steuerung einschalten…</value>
-  </data>
-  <data name="Wmi2_ControlConfirm" xml:space="preserve">
-    <value>Experimentelle Steuerung für diesen Laptop einschalten?&#10;&#10;M-Tool kann dann Cooler Boost, den Leistungsmodus, den Lüftermodus (Auto oder Leise) und das Ladelimit ändern. M-Tool wurde auf diesem Modell nicht getestet: msi-ec listet diese Firmware, aber ein falscher Wert kann dazu führen, dass Lüfter, Leistung oder Laden sich anders verhalten, als Sie erwarten.&#10;&#10;Es gibt keinen Probelauf: Jeder Schalter, den Sie ändern, wird sofort auf den Laptop geschrieben. M-Tool prüft jeden Wert vorher und liest ihn zurück. Vor der ersten Änderung speichert es die Werte von vor M-Tool; "Zurück auf den Stand vor M-Tool" schreibt sie zurück. MSI Center kann ebenfalls alles neu einstellen.&#10;&#10;Nach einem BIOS-Update werden Sie erneut gefragt.</value>
+    <value>Experimentelle Steuerung einschalten</value>
   </data>
   <data name="Wmi2_ControlBand" xml:space="preserve">
     <value>Experimentelle Steuerung ist an: M-Tool schreibt nur, wenn Sie einen Schalter ändern.</value>
@@ -660,14 +657,8 @@
   <data name="Wmi2_ControlOpening" xml:space="preserve">
     <value>Experimentelle Steuerung wird geöffnet…</value>
   </data>
-  <data name="Wmi2_ControlNotExact" xml:space="preserve">
-    <value>Experimentelle Steuerung gibt es nur für Firmware, die in der msi-ec-Liste genau genannt ist. Die Firmware dieses Laptops gehört nicht dazu, daher liest M-Tool nur.</value>
-  </data>
   <data name="Wmi2_ControlListUnavailable" xml:space="preserve">
     <value>Die msi-ec-Liste konnte nicht geladen werden, daher ist die experimentelle Steuerung aus.</value>
-  </data>
-  <data name="Wmi2_ControlFirmwareChanged" xml:space="preserve">
-    <value>Die Firmware hat sich seit dem Einschalten der experimentellen Steuerung geändert (BIOS-Update). Schalten Sie sie erneut ein, um fortzufahren.</value>
   </data>
   <data name="Wmi2_ControlNotWmi2" xml:space="preserve">
     <value>Der Laptop hat nicht als WMI2-Laptop geantwortet, daher wurde die experimentelle Steuerung nicht geöffnet.</value>
@@ -941,5 +932,20 @@
   </data>
   <data name="Session_PawnIoMissing" xml:space="preserve">
     <value>PawnIO ist nicht installiert, deshalb sind Cooler Boost und das Ladelimit ausgeblendet. Um sie zu nutzen, installieren Sie es (in einer Eingabeaufforderung als Administrator: {0}) und starten Sie M-Tool neu.</value>
+  </data>
+  <data name="Mode_Turbo" xml:space="preserve">
+    <value>Turbo</value>
+  </data>
+  <data name="Main_SectionFanMode" xml:space="preserve">
+    <value>LÜFTERMODUS</value>
+  </data>
+  <data name="Status_ExperimentalControl" xml:space="preserve">
+    <value>Experimentell: M-Tool wurde auf diesem Modell nicht erprobt (Firmware {0}). Es schreibt nur, wenn Sie eine Schaltfläche drücken.</value>
+  </data>
+  <data name="Status_ExperimentalReadOnly" xml:space="preserve">
+    <value>Experimentelle Steuerung ist aus (Firmware {0}): M-Tool liest nur.</value>
+  </data>
+  <data name="Wmi2_ControlNotListed" xml:space="preserve">
+    <value>Experimentelle Steuerung gibt es nur für Laptops, zu denen M-Tool Daten hat. Die Firmware dieses Laptops gehört nicht dazu, daher liest M-Tool nur.</value>
   </data>
 </root>

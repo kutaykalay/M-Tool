@@ -16,11 +16,8 @@ public enum Wmi2WriteBlock
     /// <summary>The laptop is not WMI2-only (a WMI1 class exists, or the probe failed).</summary>
     NotWmi2Only,
 
-    /// <summary>The firmware is not an exact entry of the list.</summary>
-    NotExactFirmware,
-
-    /// <summary>The user has not turned on experimental mode for this firmware.</summary>
-    NoConsent,
+    /// <summary>The firmware's family is not in the list.</summary>
+    NotListedFirmware,
 
     /// <summary>The session's layout check failed or has not run.</summary>
     LayoutNotVerified,
@@ -74,11 +71,10 @@ public sealed record Wmi2WriteVerdict
 /// When a WMI2 experimental write may run at all (plan asama15 §4.4), pure. Every condition alone closes
 /// the write; dry-run never opens what a condition closed. The value rules are <see cref="Wmi2WriteRules"/>':
 /// a <see cref="Wmi2WriteIntent.WritePathTest"/> verdict counts only for a write that passes
-/// <see cref="Wmi2WriteRules.CheckWritePathTest"/>. Six bools sit side by side: build it with named arguments.
+/// <see cref="Wmi2WriteRules.CheckWritePathTest"/>. Five bools sit side by side: build it with named arguments.
 /// </summary>
 /// <param name="Wmi2Only">The probe found <c>MSI_ACPI</c> and no <c>MSI_Software</c>, checked again right before the write.</param>
-/// <param name="FirmwareExact">The running firmware is an exact entry of the list.</param>
-/// <param name="Consented">The user turned on experimental mode for this firmware.</param>
+/// <param name="FirmwareListed">The running firmware is of a listed family.</param>
 /// <param name="LayoutVerified">This session's <see cref="Wmi2LayoutCheck"/> passed.</param>
 /// <param name="PreStateSaved">The "before M-Tool" WMI2 snapshot exists on disk.</param>
 /// <param name="SessionLockReason">Set when a write failed in this session; any text, even empty, locks.</param>
@@ -86,8 +82,7 @@ public sealed record Wmi2WriteVerdict
 /// <param name="DryRun">Validate and log, never write.</param>
 public sealed record Wmi2WritePolicy(
     bool Wmi2Only,
-    bool FirmwareExact,
-    bool Consented,
+    bool FirmwareListed,
     bool LayoutVerified,
     bool PreStateSaved,
     string? SessionLockReason,
@@ -119,8 +114,7 @@ public sealed record Wmi2WritePolicy(
 
     private Wmi2WriteBlock? FirstBlock() =>
         !Wmi2Only ? Wmi2WriteBlock.NotWmi2Only
-        : !FirmwareExact ? Wmi2WriteBlock.NotExactFirmware
-        : !Consented ? Wmi2WriteBlock.NoConsent
+        : !FirmwareListed ? Wmi2WriteBlock.NotListedFirmware
         : !LayoutVerified ? Wmi2WriteBlock.LayoutNotVerified
         : !PreStateSaved ? Wmi2WriteBlock.NoPreState
         : SessionLockReason is not null ? Wmi2WriteBlock.SessionLocked

@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "msi-ec 92102fc, CONF_G1_0, CONF_G1_1, CONF_G1_2, CONF_G1_3, CONF_G1_4, CONF_G1_5, CONF_G1_6, CONF_G1_7, CONF_G1_8, CONF_G1_9, CONF_G1_10, CONF_G1_11, CONF_G1_13: WMI1 firmware strings and mode bytes, extracted by tools/msiec-import (GPL-2.0-or-later; facts only)"
+  ],
+  "groups": [
+    {
+      "id": "G1_0",
+      "families": [
+        "14C1EMS1.0",
+        "14C1EMS1.1",
+        "16S3EMS1.1"
+      ],
+      "performance": {
+        "high": "0xC0",
+        "balanced": "0xC1",
+        "eco": "0xC2",
+        "turbo": "0xC4"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D",
+        "silent": "0x1D"
+      },
+      "chargeLimit": true
+    },
+    {
+      "id": "G1_1",
+      "families": [
+        "16U7EMS1.1",
+        "16U7EMS1.5",
+        "17E7EMS1.1",
+        "17E8EMS1.1",
+        "17F2EMS1.1",
+        "17F3EMS1.1",
+        "17F3EMS2.1",
+        "17F4EMS1.1",
+        "17F4EMS2.1",
+        "17F5EMS1.1",
+        "17F6EMS1.1"
+      ],
+      "performance": {
+        "high": "0xC0",
+        "balanced": "0xC1",
+        "eco": "0xC2",
+        "turbo": "0xC4"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D"
+      },
+      "chargeLimit": true
+    },
+    {
+      "id": "G1_2",
+      "families": [
+        "158LEMS1.1",
+        "15CKEMS1.1",
+        "17LLEMS1.1"
+      ],
+      "performance": {
+        "balanced": "0xC1",
+        "eco": "0xC2",
+        "turbo": "0xC4"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D",
+        "silent": "0x1D"
+      },
+      "chargeLimit": true
+    },
+    {
+      "id": "G1_3",
+      "families": [
+        "1541EMS1.1",
+        "1542EMS1.1",
+        "16Q2EMS1.1",
+        "16Q2EMS1.T",
+        "16Q3EMS1.1",
+        "16Q4EMS1.1",
+        "16V1EMS1.1",
+        "16V3EMS1.1",
+        "17K2EMS1.1"
+      ],
+      "performance": {
+        "high": "0xC0",
+        "balanced": "0xC1",
+        "eco": "0xC2",
+        "turbo": "0xC4"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D",
+        "silent": "0x1D"
+      },
+      "chargeLimit": true
+    },
+    {
+      "id": "G1_4",
+      "families": [
+        "16JFEMS1.1",
+        "17FKEMS1.1"
+      ],
+      "performance": {
+        "high": "0xC0",
+        "balanced": "0xC1",
+        "eco": "0xC2",
+        "turbo": "0xC4"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D",
+        "silent": "0x1D"
+      },
+      "chargeLimit": true
+    },
+    {
+      "id": "G1_5",
+      "families": [
+        "14JKEMS1.1",
+        "14JKEMS1.3",
+        "14JKEMS1.5",
+        "14JKEMS1.6",
+        "1551EMS1.1"
+      ],
+      "performance": {
+        "high": "0xC0",
+        "balanced": "0xC1",
+        "eco": "0xC2"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D",
+        "silent": "0x1D"
+      },
+      "chargeLimit": true
+    },
+    {
+      "id": "G1_6",
+      "families": [
+        "14D1EMS1.1",
+        "14DKEMS1.1",
+        "14DLEMS1.1",
+        "155LEMS1.1",
+        "15HKEMS1.1",
+        "15HKEMS1.5"
+      ],
+      "performance": {
+        "high": "0xC0",
+        "balanced": "0xC1",
+        "eco": "0xC2"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D",
+        "silent": "0x1D"
+      },
+      "chargeLimit": true
+    },
+    {
+      "id": "G1_7",
+      "families": [
+        "16R1EMS1.1",
+        "16R3EMS1.1",
+        "16R4EMS1.1",
+        "16R4EMS2.1",
+        "16R5EMS1.1",
+        "16W1EMS1.1",
+        "16W1EMS2.1",
+        "16W2EMS1.1"
+      ],
+      "performance": {
+        "high": "0xC0",
+        "balanced": "0xC1",
+        "eco": "0xC2",
+        "turbo": "0xC4"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D",
+        "silent": "0x1D"
+      },
+      "chargeLimit": true
+    },
+    {
+      "id": "G1_8",
+      "families": [
+        "16S1EMS1.1",
+        "16WKEMS1.1"
+      ],
+      "performance": {
+        "balanced": "0xC1",
+        "eco": "0xC2",
+        "turbo": "0xC4"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D",
+        "silent": "0x1D"
+      },
+      "chargeLimit": true
+    },
+    {
+      "id": "G1_9",
+      "families": [
+        "17E9EMS1.1",
+        "17G1EMS1.1",
+        "17G1EMS2.1",
+        "17G3EMS1.1",
+        "17G3EWS1.1",
+        "17H1EMS1.1"
+      ],
+      "performance": {
+        "high": "0xC0",
+        "balanced": "0xC1",
+        "eco": "0xC2",
+        "turbo": "0xC4"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D"
+      },
+      "chargeLimit": true
+    },
+    {
+      "id": "G1_10",
+      "families": [
+        "16P5EMS1.1",
+        "1782EMS1.1",
+        "1799EMS1.1"
+      ],
+      "performance": {
+        "high": "0xC0",
+        "balanced": "0xC1",
+        "eco": "0xC2"
+      },
+      "fanModes": {
+        "auto": "0x0C",
+        "advanced": "0x8C"
+      },
+      "chargeLimit": false
+    },
+    {
+      "id": "G1_11",
+      "families": [
+        "158KEMS1.1",
+        "158MEMS1.1"
+      ],
+      "performance": {
+        "balanced": "0xC1",
+        "eco": "0xC2",
+        "turbo": "0xC4"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D",
+        "silent": "0x1D"
+      },
+      "chargeLimit": true
+    },
+    {
+      "id": "G1_13",
+      "families": [
+        "16V2EMS1.1"
+      ],
+      "performance": {
+        "high": "0xC0",
+        "balanced": "0xC1",
+        "eco": "0xC2"
+      },
+      "fanModes": {
+        "auto": "0x0D",
+        "advanced": "0x8D",
+        "silent": "0x1D"
+      },
+      "chargeLimit": true
+    }
+  ],
+  "confirmed": {}
+}

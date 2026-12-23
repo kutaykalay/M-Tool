@@ -12,8 +12,9 @@ using MTool.Core.Sensors;
 namespace MTool.App.ViewModels;
 
 /// <summary>
-/// The experimental live values of a WMI2 laptop, in the reports-only window. Nothing is opened or
-/// read before the user answers yes (asked each time reading is turned on, no is the default). Only
+/// The experimental live values of a WMI2 laptop, in the reports-only window. When the window is first shown the
+/// firmware alone is read once; on a listed family reading then starts by itself (Kutay, 2026-12-23). Elsewhere
+/// nothing more is read before the user answers yes (asked each time reading is turned on, no is the default). Only
 /// reads: firmware once, status on Show and Refresh, and while the window is shown the sensors alone
 /// every <see cref="PollInterval"/>. Every round, timed or asked for, goes through one 2 s rule
 /// (<see cref="Wmi2ReadPolicy.MinInterval"/>), the access gate and the breaker; rounds never overlap.
@@ -57,6 +58,8 @@ internal sealed partial class Wmi2LiveViewModel(
     // (started there, its awaits resume there). Keep it so: none of it is locked.
     private PeriodicTimer? _timer;
     private bool _windowShown;
+    private bool _autoStartTried;
+    private bool _listed; // known once the firmware was read; survives Stop, so Show does not ask on a listed laptop
 
     private enum RoundKind
     {
@@ -153,7 +156,7 @@ internal sealed partial class Wmi2LiveViewModel(
 
     /// <summary>
     /// The section for a laptop whose probe found <paramref name="detected"/>: only a WMI2 laptop gets
-    /// one, with a breaker of its own. Nothing is opened or read until the user asks.
+    /// one, with a breaker of its own.
     /// </summary>
     /// <param name="list">The msi-ec firmware list; null when it could not be loaded.</param>
     public static Wmi2LiveViewModel? For(
@@ -184,6 +187,7 @@ internal sealed partial class Wmi2LiveViewModel(
         if (shown)
         {
             StartPolling();
+            _ = AutoStartAsync();
         }
         else
         {
@@ -208,8 +212,8 @@ internal sealed partial class Wmi2LiveViewModel(
     [RelayCommand(CanExecute = nameof(CanShow))]
     private async Task ShowAsync()
     {
-        // No is the default answer: Enter on this question must not start reading.
-        if (!confirm.Ask(Strings.Wmi2_Confirm, defaultYes: false))
+        // No is the default answer: Enter on this question must not start reading. A listed laptop is not asked.
+        if (!_listed && !confirm.Ask(Strings.Wmi2_Confirm, defaultYes: false))
         {
             log.Info("WMI2 live read: not confirmed, nothing was read.");
             return;
@@ -238,17 +242,86 @@ internal sealed partial class Wmi2LiveViewModel(
             return;
         }
 
-        _source = source;
-        if (_source is null)
+        if (source is null)
         {
             IsUnavailable = true;
             Message = Strings.Wmi2_Unavailable;
             return;
         }
 
+        await StartAsync(source, evenHidden: true);
+    }
+
+    /// <summary>
+    /// Once per window: the firmware alone, through the breaker like every read. A listed family goes on to the live
+    /// values; anything else is closed again and waits for the user. Lets nothing escape: nobody awaits it.
+    /// </summary>
+    private async Task AutoStartAsync()
+    {
+        if (_autoStartTried || list is null || detected != WmiInterface.Wmi2 || !CanShow() || _closing.IsCancellationRequested || !accessGate())
+        {
+            return;
+        }
+
+        _autoStartTried = true;
+        IsBusy = true;
+        IWmi2LiveSource? source = null;
+        try
+        {
+            source = await Task.Run(Open);
+            var firmware = source is null ? null : await ReadFirmwareOnceAsync(source);
+            _listed = firmware is not null && list.IsListed(new FirmwareInfo(firmware, ""));
+            if (firmware is not null && !_closing.IsCancellationRequested)
+            {
+                Firmware = firmware;
+                ListMatch = MatchName(Wmi2Support.Match(detected, list, firmware));
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            if (!_closing.IsCancellationRequested)
+            {
+                log.Warn($"WMI2 live read: the firmware could not be read, waiting for the user: {ex.ForLog()}");
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        if (source is null)
+        {
+            return;
+        }
+
+        if (!_listed || _closing.IsCancellationRequested)
+        {
+            await Task.Run(() => Close(source));
+            return;
+        }
+
+        await StartAsync(source, evenHidden: false);
+    }
+
+    private Task<string?> ReadFirmwareOnceAsync(IWmi2LiveSource source)
+    {
+        _lastRound = time.GetTimestamp(); // a read like any other for the 2 s rule
+        return breaker.RunAsync(source.ReadFirmwareAsync, _closing.Token);
+    }
+
+    /// <param name="evenHidden">The user asked for this round. A start by itself waits for the window to be on screen again.</param>
+    private async Task StartAsync(IWmi2LiveSource source, bool evenHidden)
+    {
+        _source = source;
         IsStarted = true;
         log.Info("WMI2 live read: started.");
         await WaitForMinIntervalAsync(); // Stop then Show within 2 s: read once the 2 s have passed
+        if (!evenHidden && !_windowShown)
+        {
+            _statusWanted = true; // the first timed round after the window is shown reads everything
+            return;
+        }
+
         await ReadAsync(RoundKind.Full);
         StartPolling();
     }

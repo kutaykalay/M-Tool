@@ -4,7 +4,6 @@ using MTool.App.Startup;
 using MTool.App.ViewModels;
 using MTool.Core.Device;
 using MTool.Core.Ec;
-using MTool.Core.Settings;
 
 namespace MTool.Tests.Views;
 
@@ -16,7 +15,7 @@ public class Wmi2ControlPreviewTests
     [InlineData(null, "Works")]
     [InlineData("", "Works")]
     [InlineData("anything else", "Works")]
-    [InlineData(" Consented ", "Consented")]
+    [InlineData(" ReadOnly ", "ReadOnly")]
     [InlineData("dry", "DryRun")]
     [InlineData("fail", "Fail")]
     [InlineData("layout", "Layout")]
@@ -25,20 +24,15 @@ public class Wmi2ControlPreviewTests
         Wmi2ControlPreview.Parse(value).Should().Be(Enum.Parse<Wmi2ControlPreviewKind>(kind));
 
     [Fact]
-    public void Only_consented_starts_with_a_consent_for_the_preview_firmware()
+    public void Control_is_on_except_when_read_only_is_asked_for_and_the_choice_stays_in_memory()
     {
-        Wmi2ControlPreview.Consent(Wmi2ControlPreviewKind.Works).Current.Should().BeNull();
-        Wmi2ControlPreview.Consent(Wmi2ControlPreviewKind.Consented).Current!.Firmware.Should().Be(Firmware);
-    }
+        Wmi2ControlPreview.Switch(Wmi2ControlPreviewKind.ReadOnly).ReadOnly.Should().BeTrue();
+        var experimental = Wmi2ControlPreview.Switch(Wmi2ControlPreviewKind.Works);
+        experimental.ReadOnly.Should().BeFalse();
 
-    [Fact]
-    public void The_consent_is_kept_in_memory_only()
-    {
-        var consent = Wmi2ControlPreview.Consent(Wmi2ControlPreviewKind.Works);
+        experimental.Save(true);
 
-        consent.Save(new Wmi2ExperimentalConsent(Firmware, DateTimeOffset.UnixEpoch));
-
-        consent.Current!.Firmware.Should().Be(Firmware);
+        experimental.ReadOnly.Should().BeTrue();
     }
 
     [Fact]

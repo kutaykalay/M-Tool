@@ -3,7 +3,6 @@ using MTool.App.Resources;
 using MTool.App.ViewModels;
 using MTool.Core.Device;
 using MTool.Core.Sensors;
-using MTool.Core.Settings;
 
 namespace MTool.Tests.ViewModels;
 
@@ -51,7 +50,7 @@ public sealed partial class Wmi2ControlsViewModelTests
     [Fact]
     public async Task Opening_says_so()
     {
-        _consent.Current = new Wmi2ExperimentalConsent(Exact, DateTimeOffset.UnixEpoch);
+        _switch.ReadOnly = false;
 
         var controls = await ReadingAsync();
 

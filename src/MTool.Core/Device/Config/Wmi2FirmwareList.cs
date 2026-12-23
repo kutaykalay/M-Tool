@@ -5,21 +5,27 @@ using MTool.Core.Ec;
 namespace MTool.Core.Device.Config;
 
 /// <summary>
-/// The WMI2 firmware msi-ec knows (plan asama15 §4.1-4.2), from <c>tools/msiec-import</c>: exact strings
-/// (experimental writes may be offered), families (read-only match) and per-family performance bytes.
+/// The WMI2 firmware msi-ec and GhostDeck know (plans asama15 §4.1-4.2, asama17), from <c>tools/msiec-import</c>:
+/// families (10 characters; experimental writes are open on them, Kutay 2026-12-23), the full strings seen so
+/// far, and per-family performance bytes.
 /// Not a <see cref="DeviceConfig"/>: addresses and the write ceiling live in code
 /// (<see cref="Wmi2Family"/>, <see cref="Wmi2WriteCeiling"/>), and nothing here widens them.
 /// Use <see cref="Load"/>: a list that has not passed <see cref="Validate"/> must not be used.
 /// </summary>
+/// <param name="Exact">Full firmware strings seen so far; only said in the window, a family is enough to write.</param>
+/// <param name="AddedFamilies">Family → where it was tested: families msi-ec does not list, added by hand.</param>
 /// <param name="FamilyOverrides">Family → mode → the code's exception byte for that mode (<see cref="Wmi2WriteCeiling.PerformanceExceptions"/>).</param>
+/// <param name="Confirmed">Family → the report in which an owner said the controls work: no longer called experimental. Changes no write rule.</param>
 public sealed partial record Wmi2FirmwareList(
     int SchemaVersion,
     IReadOnlyList<string> Sources,
     IReadOnlyList<string> Exact,
     IReadOnlyList<string> Families,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<PerformanceMode, byte>> FamilyOverrides)
+    IReadOnlyDictionary<string, string> AddedFamilies,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<PerformanceMode, byte>> FamilyOverrides,
+    IReadOnlyDictionary<string, string> Confirmed)
 {
-    public const int SupportedSchemaVersion = 1;
+    public const int SupportedSchemaVersion = 2;
 
     /// <summary>The EC firmware string: <c>xxxxbMSn.yzz</c>.</summary>
     public const int FirmwareLength = 12;
@@ -34,6 +40,9 @@ public sealed partial record Wmi2FirmwareList(
 
     /// <summary>Whether <paramref name="text"/> is spelled like an EC firmware string; says nothing about the list.</summary>
     public static bool IsFirmwareVersion(string? text) => text is not null && FirmwarePattern().IsMatch(text);
+
+    /// <summary>Whether <paramref name="text"/> is spelled like a firmware family (<c>xxxxbMSn.y</c>).</summary>
+    internal static bool IsFamily(string? text) => text is not null && FamilyPattern().IsMatch(text);
 
     /// <summary>The embedded <c>Devices/msi-wmi2-firmware.json</c>; outside <see cref="DeviceConfigLoader.ResourcePrefix"/> on purpose.</summary>
     public const string ResourceName = "MTool.Wmi2Firmware.json";
@@ -78,12 +87,23 @@ public sealed partial record Wmi2FirmwareList(
             return MatchKind.Exact;
         }
 
-        return FamilyOf(version) is { } family && Families.Contains(family, StringComparer.Ordinal) ? MatchKind.Family : MatchKind.None;
+        return FamilyOf(version) is { } family && HasFamily(family) ? MatchKind.Family : MatchKind.None;
     }
 
     /// <summary>
+    /// Experimental writes may run on this firmware: a complete firmware string of a listed family. A cut-off
+    /// string is never enough, even when it is as long as a family.
+    /// </summary>
+    public bool IsListed(FirmwareInfo? firmware) => IsFirmwareVersion(firmware?.Version) && Match(firmware) != MatchKind.None;
+
+    /// <summary>An owner of this family reported that the controls work.</summary>
+    public bool IsConfirmed(FirmwareInfo? firmware) => IsListed(firmware) && Confirmed.ContainsKey(FamilyOf(firmware!.Version)!);
+
+    private bool HasFamily(string family) => Families.Contains(family, StringComparer.Ordinal) || AddedFamilies.ContainsKey(family);
+
+    /// <summary>
     /// The byte to write for <paramref name="mode"/>: the family's override, else the standard byte;
-    /// null unless the firmware is an <see cref="MatchKind.Exact"/> match (a family match is read-only).
+    /// null unless the firmware is listed (<see cref="IsListed"/>).
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="mode"/> is not a defined mode.</exception>
     /// <exception cref="InvalidOperationException">The list holds an override the code does not allow (it was never validated).</exception>
@@ -94,7 +114,7 @@ public sealed partial record Wmi2FirmwareList(
             throw new ArgumentOutOfRangeException(nameof(mode), mode, "Not a performance mode the WMI2 ceiling knows.");
         }
 
-        if (Match(firmware) != MatchKind.Exact)
+        if (!IsListed(firmware))
         {
             return null;
         }
@@ -112,7 +132,7 @@ public sealed partial record Wmi2FirmwareList(
 
     /// <summary>
     /// The mode a read performance byte stands for: a standard byte everywhere, a family's override
-    /// only on firmware of that family (an exact or a family match: reading is all it gives). Null for
+    /// only on firmware of that family. Null for
     /// any other byte, and for an override the code does not allow (it was never validated).
     /// </summary>
     public PerformanceMode? PerformanceOf(FirmwareInfo? firmware, byte raw)
@@ -159,12 +179,17 @@ public sealed partial record Wmi2FirmwareList(
         }
 
         CheckFirmware(list, errors);
+        CheckNotes("addedFamilies", list.AddedFamilies, errors);
+        CheckNotes("confirmed", list.Confirmed, errors);
+        errors.AddRange(list.AddedFamilies.Keys.Where(f => list.Families.Contains(f, StringComparer.Ordinal))
+            .Select(f => $"family \"{ConfigText.Show(f)}\" is listed twice."));
+        errors.AddRange(list.Confirmed.Keys.Where(f => !list.HasFamily(f)).Select(f => $"confirmed \"{ConfigText.Show(f)}\" is not in the families."));
         CheckRecords(list, catalog, errors);
         CheckOverrides(list, errors);
         return errors.AsReadOnly();
     }
 
-    private static string? FamilyOf(string firmware) =>
+    internal static string? FamilyOf(string firmware) =>
         firmware.Length >= DeviceConfigValidator.FamilyLength ? firmware[..DeviceConfigValidator.FamilyLength] : null;
 
     /// <summary>Collection elements can still be null after JSON reading; nothing else may run on them.</summary>
@@ -172,19 +197,21 @@ public sealed partial record Wmi2FirmwareList(
         l.Sources is null || l.Sources.Any(s => s is null)
         || l.Exact is null || l.Exact.Any(f => f is null)
         || l.Families is null || l.Families.Any(f => f is null)
+        || l.AddedFamilies is null || l.AddedFamilies.Values.Any(s => s is null)
+        || l.Confirmed is null || l.Confirmed.Values.Any(s => s is null)
         || l.FamilyOverrides is null || l.FamilyOverrides.Values.Any(m => m is null);
 
     private static void CheckFirmware(Wmi2FirmwareList list, List<string> errors)
     {
-        if (list.Exact.Count == 0)
+        if (list.Families.Count == 0)
         {
-            errors.Add("exact cannot be empty.");
+            errors.Add("families cannot be empty.");
         }
 
         foreach (var firmware in list.Exact)
         {
             CheckText("exact", firmware, FirmwareLength, FirmwarePattern(), errors);
-            if (firmware.Length == FirmwareLength && FamilyOf(firmware) is { } family && !list.Families.Contains(family, StringComparer.Ordinal))
+            if (firmware.Length == FirmwareLength && FamilyOf(firmware) is { } family && !list.HasFamily(family))
             {
                 errors.Add($"firmware \"{ConfigText.Show(firmware)}\" is not in the families.");
             }
@@ -193,17 +220,30 @@ public sealed partial record Wmi2FirmwareList(
         foreach (var family in list.Families)
         {
             CheckText("families", family, DeviceConfigValidator.FamilyLength, FamilyPattern(), errors);
-            if (!list.Exact.Any(f => f.StartsWith(family, StringComparison.Ordinal)))
-            {
-                errors.Add($"family \"{ConfigText.Show(family)}\" has no exact firmware.");
-            }
         }
 
         errors.AddRange(Duplicates(list.Exact).Select(f => $"firmware \"{ConfigText.Show(f)}\" is listed twice."));
         errors.AddRange(Duplicates(list.Families).Select(f => $"family \"{ConfigText.Show(f)}\" is listed twice."));
     }
 
-    /// <summary>An exact match opens writes, so only the firmware string shape MSI uses is accepted.</summary>
+    /// <summary>Families with a note each: every key is a family and every note says where it comes from.</summary>
+    internal static void CheckNotes(string field, IReadOnlyDictionary<string, string> notes, List<string> errors)
+    {
+        foreach (var (family, note) in notes)
+        {
+            CheckText(field, family, DeviceConfigValidator.FamilyLength, FamilyPattern(), errors);
+            if (string.IsNullOrWhiteSpace(note))
+            {
+                errors.Add($"{field} \"{ConfigText.Show(family)}\" does not say where it comes from.");
+            }
+        }
+    }
+
+    /// <summary>The families' own text check, for the WMI1 list too.</summary>
+    internal static void CheckFamily(string field, string family, List<string> errors) =>
+        CheckText(field, family, DeviceConfigValidator.FamilyLength, FamilyPattern(), errors);
+
+    /// <summary>A match opens writes, so only the firmware string shape MSI uses is accepted.</summary>
     private static void CheckText(string field, string text, int length, Regex pattern, List<string> errors)
     {
         if (ConfigText.HasControl(text))
@@ -245,7 +285,7 @@ public sealed partial record Wmi2FirmwareList(
             }
         }
 
-        foreach (var family in list.Families)
+        foreach (var family in list.Families.Concat(list.AddedFamilies.Keys))
         {
             if (recordFamilies.Contains(family))
             {
@@ -264,7 +304,7 @@ public sealed partial record Wmi2FirmwareList(
         foreach (var (family, modes) in list.FamilyOverrides)
         {
             var shown = ConfigText.Show(family);
-            if (!list.Families.Contains(family, StringComparer.Ordinal))
+            if (!list.HasFamily(family))
             {
                 errors.Add($"familyOverrides \"{shown}\" is not in the families.");
             }
@@ -281,6 +321,6 @@ public sealed partial record Wmi2FirmwareList(
         }
     }
 
-    private static IEnumerable<string> Duplicates(IEnumerable<string> items) =>
+    internal static IEnumerable<string> Duplicates(IEnumerable<string> items) =>
         items.GroupBy(i => i, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key);
 }

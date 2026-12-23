@@ -81,7 +81,7 @@ public class Wmi2OutcomeTextTests
 
     public static TheoryData<Wmi2Rejection, string?> Rejections => new()
     {
-        { Wmi2Rejection.NotExactFirmware, nameof(Strings.Wmi2_ControlNotExact) },
+        { Wmi2Rejection.NotListedFirmware, nameof(Strings.Wmi2_ControlNotListed) },
         { Wmi2Rejection.ValueNotAllowed, nameof(Strings.Wmi2_RefusedValue) },
         { Wmi2Rejection.CurrentOutsideLayout, nameof(Strings.Wmi2_RefusedOutsideLayout) },
         { Wmi2Rejection.ListInvalid, nameof(Strings.Wmi2_RefusedListInvalid) },
@@ -105,12 +105,11 @@ public class Wmi2OutcomeTextTests
     public static TheoryData<Wmi2WriteBlock, string?> Blocks => new()
     {
         { Wmi2WriteBlock.NotWmi2Only, nameof(Strings.Wmi2_RefusedNotWmi2Only) },
-        { Wmi2WriteBlock.NotExactFirmware, nameof(Strings.Wmi2_ControlNotExact) },
+        { Wmi2WriteBlock.NotListedFirmware, nameof(Strings.Wmi2_ControlNotListed) },
         { Wmi2WriteBlock.LayoutNotVerified, nameof(Strings.Wmi2_RefusedOutsideLayout) },
         { Wmi2WriteBlock.NoPreState, nameof(Strings.Wmi2_RefusedNoPreState) },
         { Wmi2WriteBlock.SessionLocked, nameof(Strings.Wmi2_RefusedLocked) },
         { Wmi2WriteBlock.WritePathNotTested, nameof(Strings.Wmi2_RefusedWritePathTest) },
-        { Wmi2WriteBlock.NoConsent, null },
         { Wmi2WriteBlock.UnknownIntent, null },
     };
 
@@ -152,8 +151,7 @@ public class Wmi2OutcomeTextTests
     [Theory]
     [InlineData(nameof(Wmi2ControlUnavailable.NotWmi2), nameof(Strings.Wmi2_ControlNotWmi2))]
     [InlineData(nameof(Wmi2ControlUnavailable.FirmwareUnreadable), nameof(Strings.Wmi2_ControlFirmwareUnreadable))]
-    [InlineData(nameof(Wmi2ControlUnavailable.OtherFirmware), nameof(Strings.Wmi2_ControlFirmwareChanged))]
-    [InlineData(nameof(Wmi2ControlUnavailable.NotExactFirmware), nameof(Strings.Wmi2_ControlNotExact))]
+    [InlineData(nameof(Wmi2ControlUnavailable.NotListedFirmware), nameof(Strings.Wmi2_ControlNotListed))]
     public void Every_reason_control_did_not_open_has_its_sentence(string reason, string key)
     {
         Wmi2OutcomeText.Of(Enum.Parse<Wmi2ControlUnavailable>(reason)).Should().Be(Text(key));

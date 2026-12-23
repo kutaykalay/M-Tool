@@ -5,24 +5,32 @@ namespace MTool.Tests.Hardware;
 
 /// <summary>
 /// Where experimental control is wired (plan asama15 15c-5c): only the reports-only WMI2 window builds it, and the
-/// P65 path never reads the consent, so a consent in settings.json cannot change what the P65 window does.
+/// P65 path never reads the "only read" choice, so it cannot change what the P65 window does.
 /// </summary>
 public class Wmi2ControlWiringTests
 {
     [Fact]
-    public void Only_the_consent_store_reads_the_experimental_consent_in_the_app()
+    public void Only_experimental_control_reads_the_experimental_choice_in_the_app()
     {
         var readers = RepoFiles.Under(Path.Combine("src", "MTool.App"), "*.cs")
-            .Where(file => File.ReadAllText(file).Contains("ExperimentalWmi2"))
+            .Where(file => File.ReadAllText(file).Contains("settings.ExperimentalReadOnly", StringComparison.OrdinalIgnoreCase))
             .Select(Path.GetFileName);
 
-        readers.Should().BeEquivalentTo(["Wmi2Consent.cs"], "the P65 window and its services never look at the consent");
+        readers.Should().BeEquivalentTo(["ExperimentalSwitch.cs", "GuiBootstrapper.cs"]);
+        Method(Bootstrapper, "LockReason)> CreateControlAsync(").Should().MatchRegex(@"session\.Experimental is \{ \} model\)[\s\S]*ExperimentalReadOnly[\s\S]*new P65Control\(");
     }
 
     [Fact]
-    public void Control_is_opened_and_its_consent_saved_only_from_the_start_up_of_the_wmi2_window()
+    public void Experimental_control_starts_no_automatic_reapply_or_power_source_switch()
     {
-        Users("new SettingsWmi2Consent(").Should().BeEquivalentTo(["GuiBootstrapper.cs"]);
+        Bootstrapper.Should().MatchRegex(@"if \(!experimental\)\s*\{[^}]*reapplier\.Start\(\);\s*switcher\.Start\(\);\s*\}");
+        Regex.Matches(Bootstrapper, @"reapplier\.Start\(\)|switcher\.Start\(\)").Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void Control_is_opened_and_its_choice_saved_only_from_the_start_up_of_the_wmi2_window()
+    {
+        Users("new SettingsExperimentalSwitch(").Should().BeEquivalentTo(["GuiBootstrapper.cs"]);
         Users("Wmi2ControlSource.OpenAsync(").Should().BeEquivalentTo(["GuiBootstrapper.cs"]);
         Users("new Wmi2ControlsViewModel(").Should().BeEquivalentTo(["GuiBootstrapper.cs"]);
     }

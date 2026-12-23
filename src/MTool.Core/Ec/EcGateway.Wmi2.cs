@@ -5,7 +5,7 @@ using MTool.Core.Settings;
 namespace MTool.Core.Ec;
 
 /// <summary>
-/// The WMI2 experimental write path (CLAUDE.md, "WMI2 deneysel yazma"; plan asama15 §4.3). Apart from the P65
+/// The WMI2 experimental write path (CLAUDE.md, "Deneysel yazma"; plan asama15 §4.3). Apart from the P65
 /// path on purpose: its recovery ladder (factory fan table, port Cooler Boost) would do harm here. One change is
 /// one <see cref="EcWorker"/> operation: the WMI2-only probe, the snapshot and the policy, then a read of the
 /// register right before <c>Set_Data</c> that the plan and both checks share, so the self-changing low bits of 0x98
@@ -20,19 +20,20 @@ public sealed partial class EcGateway
     private static readonly WritePolicy ClosedP65Policy = new(FirmwareSupported: false, PreStateSaved: false, DryRun: false, PortAvailable: false);
 
     private readonly Wmi2GatewaySetup? _wmi2;
-    private string? _wmi2LockReason;
     private int _wmi2WritePathTested;
 
     /// <summary>The plan for a register given what it holds now; null when it already holds what is wanted.</summary>
     private delegate Wmi2Planned? Wmi2Planner(byte current, Wmi2GatewaySetup setup);
 
-    public EcGatewayKind Kind => _wmi2 is null ? EcGatewayKind.P65Wmi1 : EcGatewayKind.Wmi2Experimental;
+    public EcGatewayKind Kind => _wmi2 is not null ? EcGatewayKind.Wmi2Experimental
+        : _wmi1 is not null ? EcGatewayKind.Wmi1Experimental
+        : EcGatewayKind.P65Wmi1;
 
     /// <summary>The write-path test (K5) passed in this session; only then may a real change run.</summary>
     public bool IsWmi2WritePathTested => Volatile.Read(ref _wmi2WritePathTested) == 1;
 
     /// <summary>Set when a WMI2 write failed in this session (English, for the log); null while open.</summary>
-    public string? Wmi2SessionLockReason => Volatile.Read(ref _wmi2LockReason);
+    public string? Wmi2SessionLockReason => _wmi2?.SessionLock.Reason;
 
     /// <summary>K5: writes the current performance byte again and reads it back.</summary>
     public Task<Wmi2WriteOutcome> TestWmi2WritePathAsync(CancellationToken cancellationToken = default) =>
@@ -234,7 +235,7 @@ public sealed partial class EcGateway
         IEcWritableRegisters ec, Wmi2GatewaySetup setup, RegisterWrite write, byte before, Wmi2GatewayProblem problem, Exception? error)
     {
         var reason = $"WMI2 write {write} failed ({problem})";
-        Volatile.Write(ref _wmi2LockReason, reason);
+        setup.SessionLock.Close(reason);
         var restored = TryRestoreWmi2(ec, setup, write.Register, before);
         SafeLog(log => log.Error(
             $"{reason}; WMI2 writes locked for this session. Old value 0x{before:X2} {(restored ? "restored" : "NOT restored")}. "
@@ -321,19 +322,18 @@ public sealed partial class EcGateway
     /// <summary>The one place the WMI2 policy is built: the session's setup and this gateway's own state.</summary>
     private Wmi2WritePolicy Wmi2Policy(Wmi2GatewaySetup setup, bool preStateSaved, bool wmi2Only) => new(
         Wmi2Only: wmi2Only,
-        FirmwareExact: IsExactFirmware(setup),
-        Consented: setup.Consented,
+        FirmwareListed: IsListedFirmware(setup),
         LayoutVerified: setup.Layout.Verified,
         PreStateSaved: preStateSaved,
-        SessionLockReason: Volatile.Read(ref _wmi2LockReason),
+        SessionLockReason: setup.SessionLock.Reason,
         WritePathTested: IsWmi2WritePathTested,
         DryRun: setup.DryRun);
 
-    private static bool IsExactFirmware(Wmi2GatewaySetup setup)
+    private static bool IsListedFirmware(Wmi2GatewaySetup setup)
     {
         try
         {
-            return setup.List.Match(setup.Firmware) == MatchKind.Exact;
+            return setup.List.IsListed(setup.Firmware);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {

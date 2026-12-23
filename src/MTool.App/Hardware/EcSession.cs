@@ -33,6 +33,17 @@ internal enum EcBackends
     WmiOnly,
 }
 
+/// <summary>The running firmware's entry in the WMI1 list: experimental control may be offered (CLAUDE.md, "Deneysel yazma").</summary>
+/// <param name="Confirmed">An owner of this model reported that the controls work.</param>
+internal sealed record Wmi1Experimental(FirmwareInfo Firmware, Wmi1Group Group, bool Confirmed)
+{
+    /// <summary>Null on the P65's own firmware, on an unlisted or unreadable one, and when the list did not load.</summary>
+    public static Wmi1Experimental? For(FirmwareInfo? firmware, DeviceSelection selection, Func<Wmi1FirmwareList?> loadList) =>
+        firmware is not null && !selection.PortAllowed && loadList() is { } list && list.GroupOf(firmware) is { } group
+            ? new Wmi1Experimental(firmware, group, list.IsConfirmed(firmware))
+            : null;
+}
+
 /// <summary>
 /// Opens WMI, (in <see cref="EcBackends.Hybrid"/>) PawnIO, the Access_EC lock and the EC worker
 /// over <see cref="RoutedEcRegisters"/>. The lock is held for WMI accesses too, so they queue
@@ -52,7 +63,7 @@ internal sealed class EcSession : IDisposable
 
     private EcSession(
         PawnIoPortIo? ports, AccessEcMutex ecLock, EcController? controller, EcWorker worker, IReadOnlyList<DeviceConfig> catalog,
-        DeviceLayout layout, IAppLog log, EcTroubleLog? troubleLog, IReadOnlyList<string> startupWarnings)
+        DeviceLayout layout, IAppLog log, EcTroubleLog? troubleLog, IReadOnlyList<string> startupWarnings, Wmi1Experimental? experimental)
     {
         Catalog = catalog;
         Layout = layout;
@@ -63,6 +74,7 @@ internal sealed class EcSession : IDisposable
         _log = log;
         _troubleLog = troubleLog;
         StartupWarnings = startupWarnings;
+        Experimental = experimental;
     }
 
     /// <summary>The raw port; null in <see cref="EcBackends.WmiOnly"/>.</summary>
@@ -73,6 +85,9 @@ internal sealed class EcSession : IDisposable
     /// <summary>How this model's registers are read (sensors, tables, firmware, dump): the matched record's.</summary>
     /// <remarks>An unmatched WMI1 model is read with the fallback record, read-only and without the port.</remarks>
     public DeviceLayout Layout { get; }
+
+    /// <summary>Set on a listed WMI1 laptop that is not the P65; the window then offers experimental control.</summary>
+    public Wmi1Experimental? Experimental { get; }
 
     /// <summary>For the window: what the user should know about how this session opened.</summary>
     public IReadOnlyList<string> StartupWarnings { get; }
@@ -114,6 +129,8 @@ internal sealed class EcSession : IDisposable
 
             var layout = EmbeddedDevices.LayoutOf(selection.Record);
             layout = usePort ? layout : layout.WithoutPortFeatures();
+            var experimental = Wmi1Experimental.For(firmware, selection, () => Wmi1FirmwareList.LoadEmbedded(catalog, log));
+            layout = experimental is null ? layout : layout.WithExperimentalModes(experimental.Group);
             var wmi = MsiWmiFields.Open(layout.Wmi);
             EcController? controller = null;
             EcTroubleLog? troubleLog = null;
@@ -126,9 +143,10 @@ internal sealed class EcSession : IDisposable
 
             var registers = RoutedEcRegisters.Create(wmi, controller, layout.Wmi);
             var worker = new EcWorker(registers, ecLock, LockTimeout, (message, ex) => log.Error(message, ex), accessGate);
-            log.Info($"EC session: {(usePort ? EcBackends.Hybrid : EcBackends.WmiOnly)}, device record {layout.Id}{choice.LogSuffix}");
+            log.Info($"EC session: {(usePort ? EcBackends.Hybrid : EcBackends.WmiOnly)}, device record {layout.Id}{choice.LogSuffix}"
+                + (experimental is null ? "" : $", experimental group {experimental.Group.Id}"));
             var warnings = choice.Warnings(firmwareRead: firmware is not null, backend);
-            return new EcSession(ports, ecLock, controller, worker, catalog, layout, log, troubleLog, warnings);
+            return new EcSession(ports, ecLock, controller, worker, catalog, layout, log, troubleLog, warnings, experimental);
         }
         catch
         {

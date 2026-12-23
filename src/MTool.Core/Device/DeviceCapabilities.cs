@@ -16,6 +16,9 @@ public sealed record DeviceCapabilities(
     bool GpuFan, bool FanCurve, bool CoolerBoost, bool ChargeLimit, IReadOnlyList<PerformanceMode> PerformanceModes,
     bool KeyboardBacklight = false)
 {
+    /// <summary>Fan modes with a button of their own (experimental WMI1 control); empty on the P65, whose fan mode follows the profile.</summary>
+    public IReadOnlyList<FanMode> FanModes { get; init; } = [];
+
     private const string GpuFanId = "gpu";
 
     public static DeviceCapabilities From(DeviceConfig config)
@@ -47,6 +50,13 @@ public sealed record DeviceCapabilities(
         {
             warnings.Add($"This model has no \"{ModeNames.Of(mode)}\" performance mode; the saved choice was ignored.");
             restricted = restricted with { Performance = null };
+        }
+
+        // Only auto and advanced belong to a saved state; silent comes from a hand-edited file and has no P65 byte.
+        if (desired.FanMode is FanMode.Silent)
+        {
+            warnings.Add("The silent fan mode cannot be a saved choice; it was ignored.");
+            restricted = restricted with { FanMode = null };
         }
 
         if (desired.ChargeLimitPercent is not null && !ChargeLimit)

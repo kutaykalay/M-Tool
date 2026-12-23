@@ -7,12 +7,18 @@ public enum PerformanceMode
     High,
     Balanced,
     Eco,
+
+    /// <summary>MSI's "Extreme Performance" on WMI1 laptops that have both it and <see cref="High"/>; not on the P65.</summary>
+    Turbo,
 }
 
 public enum FanMode
 {
     Auto,
     Advanced,
+
+    /// <summary>The firmware's quiet mode; not set on the P65.</summary>
+    Silent,
 }
 
 /// <summary>Byte values of the P65's mode registers, both directions. Unknown bytes decode to null.</summary>

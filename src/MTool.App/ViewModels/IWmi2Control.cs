@@ -4,7 +4,7 @@ using MTool.Core.Ec;
 namespace MTool.App.ViewModels;
 
 /// <summary>
-/// The live WMI2 values plus experimental control, after the user consented (CLAUDE.md, "WMI2 deneysel yazma").
+/// The live WMI2 values plus experimental control, on a listed laptop (CLAUDE.md, "Deneysel yazma").
 /// Every write goes through the WMI2 gateway, which checks it, takes the "before M-Tool" snapshot and reads it back.
 /// </summary>
 internal interface IWmi2Control : IWmi2LiveSource

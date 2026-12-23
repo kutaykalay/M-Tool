@@ -855,12 +855,8 @@
     <comment>Information band in the WMI2 window when MSI's own software is running. Any program from MSI (Micro-Star) counts, so say "MSI software", with MSI Center as an example; keep "MSI Center" as is. M-Tool is not blocked; this is only a warning.</comment>
   </data>
   <data name="Wmi2_ControlEnable" xml:space="preserve">
-    <value>Turn on experimental control…</value>
-    <comment>Button in the WMI2 window that turns on experimental control (asks Wmi2_ControlConfirm first). Keep the ellipsis.</comment>
-  </data>
-  <data name="Wmi2_ControlConfirm" xml:space="preserve">
-    <value>Turn on experimental control for this laptop?&#10;&#10;M-Tool will be able to change Cooler Boost, the performance mode, the fan mode (auto or silent) and the charge limit. M-Tool has not been tested on this model: msi-ec lists this firmware, but a wrong value can make the fans, the performance or the charging act differently than you expect.&#10;&#10;There is no trial run: each switch you change is written to the laptop at once. M-Tool checks every value first and reads it back. Before the first change it saves the values from before M-Tool; "Back to before M-Tool" writes them back. MSI Center can also set everything again.&#10;&#10;You are asked again after a BIOS update.</value>
-    <comment>SAFETY. Question in a Yes/No window before experimental WMI2 control is turned on (No is the default). Say clearly: which four things M-Tool can then change; that M-Tool is not tested on this model and a wrong value can make fans, performance or charging act unexpectedly; that there is no trial run: each switch the user changes is written to the laptop at once, and every value is checked and read back; that it saves the values from before M-Tool and "Back to before M-Tool" (Wmi2_ControlRevert) writes them back; that MSI Center can set everything again; that the question comes again after a BIOS update. Keep M-Tool, msi-ec, MSI Center, Cooler Boost, the quoted button name as in Wmi2_ControlRevert, and the line breaks. The answer buttons are Common_Yes and Common_No.</comment>
+    <value>Turn on experimental control</value>
+    <comment>Button that turns experimental control on again after the user turned it off (WMI2 window and main window).</comment>
   </data>
   <data name="Wmi2_ControlBand" xml:space="preserve">
     <value>Experimental control is on: M-Tool writes only when you change a switch.</value>
@@ -872,23 +868,15 @@
   </data>
   <data name="Wmi2_ControlTurnOff" xml:space="preserve">
     <value>Turn off experimental control</value>
-    <comment>Button: turns experimental control off and forgets the consent; the window goes back to reading only. Nothing is written.</comment>
+    <comment>Button: turns experimental control off and keeps that choice; M-Tool then only reads. Nothing is written.</comment>
   </data>
   <data name="Wmi2_ControlOpening" xml:space="preserve">
     <value>Opening experimental control…</value>
     <comment>Shown while experimental control is opening (a second or two). Keep the ellipsis.</comment>
   </data>
-  <data name="Wmi2_ControlNotExact" xml:space="preserve">
-    <value>Experimental control is only for firmware that the msi-ec list names exactly. This laptop's firmware is not one of them, so M-Tool only reads.</value>
-    <comment>Why there is no experimental control: the firmware is not an exact entry of the msi-ec list (only its family, or nothing). Keep msi-ec and M-Tool.</comment>
-  </data>
   <data name="Wmi2_ControlListUnavailable" xml:space="preserve">
     <value>The msi-ec list could not be loaded, so experimental control is off.</value>
     <comment>Why there is no experimental control: the built-in msi-ec firmware list did not load. Keep msi-ec.</comment>
-  </data>
-  <data name="Wmi2_ControlFirmwareChanged" xml:space="preserve">
-    <value>The firmware has changed since you turned on experimental control (a BIOS update). Turn it on again to go on.</value>
-    <comment>Shown when the saved consent is for another firmware: the user has to turn experimental control on again (Wmi2_ControlEnable).</comment>
   </data>
   <data name="Wmi2_ControlNotWmi2" xml:space="preserve">
     <value>The laptop did not answer as a WMI2 laptop, so experimental control was not opened.</value>
@@ -1253,5 +1241,25 @@
   <data name="Session_PawnIoMissing" xml:space="preserve">
     <value>PawnIO is not installed, so Cooler Boost and the charge limit are hidden. To use them, install it (in an administrator command prompt: {0}) and restart M-Tool.</value>
     <comment>SAFETY. Warning banner. {0} is the install command: copy it unchanged. PawnIO is a product name. Cooler Boost is MSI's name: keep it.</comment>
+  </data>
+  <data name="Mode_Turbo" xml:space="preserve">
+    <value>Turbo</value>
+    <comment>Performance mode button on experimental WMI1 laptops, above High (MSI calls it Extreme Performance). Keep it short.</comment>
+  </data>
+  <data name="Main_SectionFanMode" xml:space="preserve">
+    <value>FAN MODE</value>
+    <comment>Section title in the main window, in capitals like the others. Under it: Auto and Silent.</comment>
+  </data>
+  <data name="Status_ExperimentalControl" xml:space="preserve">
+    <value>Experimental: M-Tool has not been tried on this model (firmware {0}). It writes only when you press a button.</value>
+    <comment>Band in the main window of a listed WMI1 laptop. {0} is the EC firmware version.</comment>
+  </data>
+  <data name="Status_ExperimentalReadOnly" xml:space="preserve">
+    <value>Experimental control is off (firmware {0}): M-Tool only reads.</value>
+    <comment>Band in the main window of a listed WMI1 laptop after "Turn off experimental control". {0} is the EC firmware version.</comment>
+  </data>
+  <data name="Wmi2_ControlNotListed" xml:space="preserve">
+    <value>Experimental control is only for laptops M-Tool has data for. This laptop's firmware is not one of them, so M-Tool only reads.</value>
+    <comment>Why experimental control is not offered: the firmware family is in none of the built-in lists.</comment>
   </data>
 </root>

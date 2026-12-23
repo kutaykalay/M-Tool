@@ -1,8 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "sources": [
-    "msi-ec d7fbbd8, CONF_G2_0, CONF_G2_1, CONF_G2_2, CONF_G2_3, CONF_G2_4, CONF_G2_5, CONF_G2_6, CONF_G2_10: WMI2 firmware strings, extracted by tools/msiec-import (GPL-2.0-or-later; facts only)",
-    "GhostDeck 1dbd1ef, MSI Center captures: 15M1IMS2 eco writes 0xC6 (Tested, issues #104, #234), 14D3EMS1 high writes 0xC0 (issue #170) (GPL-3.0; facts only)"
+    "msi-ec 92102fc, CONF_G2_0, CONF_G2_1, CONF_G2_2, CONF_G2_3, CONF_G2_4, CONF_G2_5, CONF_G2_6, CONF_G2_10: WMI2 firmware strings, extracted by tools/msiec-import (GPL-2.0-or-later; facts only)",
+    "GhostDeck 1dbd1ef, MSI Center captures: 15M1IMS2 eco writes 0xC6 (Tested, issues #104, #234), 14D3EMS1 high writes 0xC0 (issue #170) (GPL-3.0; facts only)",
+    "GhostDeck ab8a850, tested models msi-ec does not list: each entry of addedFamilies names the issues with its firmware (GPL-3.0; facts only)"
   ],
   "exact": [
     "13P3EMS1.107",
@@ -285,6 +286,7 @@
     "14N1EMS1.3",
     "14N2EMS1.1",
     "14P1IMS1.1",
+    "14P1IWS1.1",
     "14Q2EMS1.3",
     "14QKIMS1.1",
     "14T2EMS1.1",
@@ -315,6 +317,7 @@
     "1596EMS1.1",
     "159KIMS1.1",
     "15A1EMS1.1",
+    "15A3EBA1.1",
     "15A3EMS1.1",
     "15B1EMS1.1",
     "15F2EMS1.1",
@@ -381,9 +384,32 @@
     "17T2EMS1.1",
     "1822EMS1.1",
     "1824EMS1.1",
+    "1824EMS1.5",
     "182KIMS1.1",
     "182LIMS1.1"
   ],
+  "addedFamilies": {
+    "15A2EMS1.1": "GhostDeck #237, #289",
+    "15F3EMS3.1": "GhostDeck #284, #347",
+    "15MMIMS1.1": "GhostDeck #130, #273, #342",
+    "15PKIMS1.1": "GhostDeck #228, #391",
+    "15PLIMS1.1": "GhostDeck #297, #341, #351",
+    "15QLIMS1.7": "GhostDeck #198",
+    "15T1EMS1.1": "GhostDeck #340",
+    "15T1EMS1.3": "GhostDeck #173, #387",
+    "17K7EMS1.1": "GhostDeck #372, #390",
+    "17S2IMS2.1": "GhostDeck Core/Devices.cs (17S2IMS2.112)",
+    "17T3EMS1.1": "GhostDeck #182",
+    "17T4EMS1.1": "GhostDeck #148, #356",
+    "1833EMS1.1": "GhostDeck #179, #455",
+    "1833EMS1.3": "GhostDeck #201",
+    "1841EMS1.1": "GhostDeck #183, #197",
+    "2631EMS1.1": "GhostDeck #66, #185, #376",
+    "2651EMS1.1": "GhostDeck #221",
+    "2651EMS1.3": "GhostDeck #406",
+    "265KIMS1.3": "GhostDeck #360",
+    "265LIMS1.1": "GhostDeck #404, #426"
+  },
   "familyOverrides": {
     "14D3EMS1.1": {
       "high": "0xC0"
@@ -391,5 +417,6 @@
     "15M1IMS2.1": {
       "eco": "0xC6"
     }
-  }
+  },
+  "confirmed": {}
 }

@@ -70,7 +70,7 @@ public sealed partial class EcGateway
 
         if (Kind != EcGatewayKind.P65Wmi1)
         {
-            return Reject(snapshot, Plain(P65PlanOnWmi2Gateway));
+            return Reject(snapshot, Plain(Kind == EcGatewayKind.Wmi1Experimental ? PlanOnWmi1Gateway : P65PlanOnWmi2Gateway));
         }
 
         if (Volatile.Read(ref _lockReason) is { } reason)

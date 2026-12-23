@@ -21,10 +21,10 @@ internal enum Wmi2ControlState
     /// <summary>Reading has not started or the firmware is not known yet: nothing to say.</summary>
     Hidden,
 
-    /// <summary>The firmware is not an exact list entry (or there is no list): only reading, and why.</summary>
+    /// <summary>The firmware's family is not listed (or there is no list): only reading, and why.</summary>
     NotOffered,
 
-    /// <summary>An exact entry without consent for this firmware: the user may turn control on.</summary>
+    /// <summary>A listed laptop on which the user turned control off, or it waits to open: the user may turn it on.</summary>
     Offered,
 
     /// <summary>Reading is being switched to control.</summary>
@@ -38,10 +38,9 @@ internal enum Wmi2ControlState
 }
 
 /// <summary>
-/// Experimental control in the WMI2 window (CLAUDE.md, "WMI2 deneysel yazma"; plan asama15 15c-5). Offered only
-/// on an exact list entry. The first time, and after a BIOS update, it is turned on only after a question that names
-/// the risks and the way back (No is the default); the consent is kept for that firmware, so later sessions open
-/// control by themselves once a round has shown it (Kutay, 2026-10-26). Opening writes nothing. Every write is the
+/// Experimental control in the WMI2 window (CLAUDE.md, "Deneysel yazma"; plans asama15 15c-5, asama17). On a listed
+/// family it opens by itself once a round has shown the firmware, with no question (Kutay, 2026-12-23), unless the
+/// user turned it off; that choice is kept. Opening writes nothing. Every write is the
 /// user's own switch, goes through the gateway, and the write-path test (K5) runs before the first one. Three
 /// writes the rules allow but that lose something MSI Center set ask first (No is the default). Nothing is asked
 /// after a write. The live values view model owns the source; this one asks it to switch, and holds it while a
@@ -56,8 +55,7 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
     private readonly Wmi2LiveViewModel _live;
     private readonly Func<string, CancellationToken, Task<Wmi2ControlOpening>> _openControl;
     private readonly IConfirm _confirm;
-    private readonly IWmi2Consent _consent;
-    private readonly TimeProvider _time;
+    private readonly IExperimentalSwitch _switch;
     private readonly IAppLog _log;
     private readonly WmiInterface? _detected;
     private readonly Wmi2FirmwareList? _list;
@@ -67,29 +65,29 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
     private bool _autoOpenTried; // control opens by itself at most once per reading, so a failure does not loop
     private bool _turnedOff; // the user turned control off in this session: it does not open by itself again
 
-    /// <param name="openControl">Opens control for the consented firmware; it runs off the UI thread.</param>
+    /// <param name="openControl">Opens control for the firmware the window read; it runs off the UI thread.</param>
     /// <param name="preStatePath">The "before M-Tool" snapshot file as shown (%AppData%, no user name), named when it is the problem.</param>
     /// <param name="journal">The session's record of writes for "Send EC data" (15c-6); in memory only.</param>
     public Wmi2ControlsViewModel(
         Wmi2LiveViewModel live, Func<string, CancellationToken, Task<Wmi2ControlOpening>> openControl, IConfirm confirm,
-        IWmi2Consent consent, TimeProvider time, IAppLog log, WmiInterface? detected, Wmi2FirmwareList? list, string preStatePath,
+        IExperimentalSwitch experimental, IAppLog log, WmiInterface? detected, Wmi2FirmwareList? list, string preStatePath,
         Wmi2WriteJournal journal)
     {
-        (_live, _openControl, _confirm, _consent, _time, _log) = (live, openControl, confirm, consent, time, log);
+        (_live, _openControl, _confirm, _switch, _log) = (live, openControl, confirm, experimental, log);
         (_detected, _list, _preStatePath, _journal) = (detected, list, preStatePath, journal);
         _live.StateChanged += OnLiveChanged;
         _live.PropertyChanged += OnLivePropertyChanged;
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(ShowEnable), nameof(ShowTurnOff), nameof(Band))]
+    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(ShowEnable), nameof(ShowTurnOff), nameof(Band), nameof(ShowBand))]
     public partial Wmi2ControlState State { get; private set; } = Wmi2ControlState.Hidden;
 
     /// <summary>Why control is not offered, did not open, or cannot write in this session; null otherwise.</summary>
     [ObservableProperty]
     public partial string? Reason { get; private set; }
 
-    /// <summary>What the last write did, or that the consent could not be saved; null before any.</summary>
+    /// <summary>What the last write did, or that turning control on or off could not be saved; null before any.</summary>
     [ObservableProperty]
     public partial string? Result { get; private set; }
 
@@ -138,17 +136,10 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
             return;
         }
 
-        if (_consent.Current?.Firmware != firmware)
+        if (_switch.ReadOnly)
         {
-            // No is the default answer: Enter on this question must not turn control on.
-            if (!_confirm.Ask(Strings.Wmi2_ControlConfirm, defaultYes: false))
-            {
-                _log.Info("WMI2 experimental control: not confirmed, nothing was opened.");
-                return;
-            }
-
-            SaveConsent(new Wmi2ExperimentalConsent(firmware, _time.GetUtcNow()));
-            _log.Info($"WMI2 experimental control: the user consented for {firmware}.");
+            SaveReadOnly(false);
+            _log.Info("WMI2 experimental control: turned on again by the user.");
         }
 
         _turnedOff = false;
@@ -187,7 +178,7 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
             _log.Info($"WMI2 back to before M-Tool: {string.Join(", ", outcomes.Select(Describe))}.");
         });
 
-    /// <summary>Goes back to reading only, then forgets the consent; nothing is written.</summary>
+    /// <summary>Goes back to reading only and keeps that choice; nothing is written.</summary>
     [RelayCommand(CanExecute = nameof(CanTurnOff))]
     private async Task TurnOffAsync()
     {
@@ -204,15 +195,15 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
 
         if (!switched)
         {
-            // A round started meanwhile, or the window closed: control stays as it was, consent and all.
+            // A round started meanwhile, or the window closed: control stays as it was.
             _log.Info("WMI2 experimental control: turning off could not switch now; nothing changed.");
             (Result, ResultKind) = (Strings.Wmi2_ProblemUnreachable, MessageKind.Warning);
             Update(allowAutoOpen: false);
             return;
         }
 
-        _turnedOff = true; // also when the file keeps the consent: this session does not open control again
-        SaveConsent(null);
+        _turnedOff = true; // also when the choice could not be saved: this session does not open control again
+        SaveReadOnly(true);
         _log.Info("WMI2 experimental control: turned off by the user.");
         Update(allowAutoOpen: false);
     }
@@ -287,26 +278,25 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
     private void UpdateForFirmware(string firmware, bool allowAutoOpen)
     {
         var match = Wmi2Support.Match(_detected, _list, firmware);
-        if (match != Wmi2ListMatch.Exact)
+        if (match is not (Wmi2ListMatch.Exact or Wmi2ListMatch.Family))
         {
-            (State, Reason) = (Wmi2ControlState.NotOffered, match == Wmi2ListMatch.Unavailable ? Strings.Wmi2_ControlListUnavailable : Strings.Wmi2_ControlNotExact);
+            (State, Reason) = (Wmi2ControlState.NotOffered, match == Wmi2ListMatch.Unavailable ? Strings.Wmi2_ControlListUnavailable : Strings.Wmi2_ControlNotListed);
             return;
         }
 
-        if (State == Wmi2ControlState.Unavailable)
+        if (State == Wmi2ControlState.Unavailable && !_turnedOff)
         {
             return; // the reason stays until the user tries again or turns control off
         }
 
-        var consented = _consent.Current?.Firmware;
-        if (consented == firmware && allowAutoOpen && !_autoOpenTried && !_turnedOff && !_closing.IsCancellationRequested)
+        if (!_switch.ReadOnly && allowAutoOpen && !_autoOpenTried && !_turnedOff && !_closing.IsCancellationRequested)
         {
             _autoOpenTried = true;
             _ = OpenControlAsync(firmware);
             return;
         }
 
-        (State, Reason) = (Wmi2ControlState.Offered, consented is not null && consented != firmware ? Strings.Wmi2_ControlFirmwareChanged : null);
+        (State, Reason) = (Wmi2ControlState.Offered, null);
     }
 
     /// <summary>
@@ -357,7 +347,7 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
 
         if (Control is { } control)
         {
-            _journal.Opened(firmware, control.Layout);
+            _journal.Opened(firmware, control.Layout, Wmi2Support.Match(_detected, _list, firmware) == Wmi2ListMatch.Exact);
         }
 
         Update(allowAutoOpen: false); // open, or reading did not come back either (hidden)
@@ -435,18 +425,18 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
     private static string Describe(Wmi2WriteOutcome outcome) =>
         string.Join(' ', new object?[] { $"0x{outcome.Register:X2}", outcome.Status, outcome.Rejection, outcome.Block, outcome.Problem }.OfType<object>());
 
-    /// <summary>A consent that cannot be saved still holds for this session; the user is told it will not last.</summary>
-    private void SaveConsent(Wmi2ExperimentalConsent? consent)
+    /// <summary>A choice that cannot be saved still holds for this session; the user is told it will not last.</summary>
+    private void SaveReadOnly(bool readOnly)
     {
         try
         {
-            _consent.Save(consent);
+            _switch.Save(readOnly);
         }
         // Every way the save can fail, as for the other settings (ProfileService).
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException
             or System.Security.SecurityException or JsonException)
         {
-            _log.Warn($"WMI2 experimental control: the consent could not be saved: {ex.ForLog()}");
+            _log.Warn($"WMI2 experimental control: the choice could not be saved: {ex.ForLog()}");
             (Result, ResultKind) = (Strings.Wmi2_ConsentNotSaved, MessageKind.Warning);
         }
     }

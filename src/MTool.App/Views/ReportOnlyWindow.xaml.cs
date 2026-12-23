@@ -10,8 +10,8 @@ namespace MTool.App.Views;
 /// Shown instead of M-Tool on a laptop it cannot control yet (no WMI1): why, and the report actions, so
 /// the owner can still send what M-Tool needs to learn the model. It never opens the port or the gateway;
 /// a report reads the EC through WMI only, as on the command line. On a WMI2 laptop it also has the
-/// experimental live values (read only, after the user says yes), the msi-ec list match, a band
-/// while MSI's own software runs and, on an exact list entry, experimental control (after its own question);
+/// experimental live values (they start by themselves on a listed laptop, else after the user says yes), the list match, a band
+/// while MSI's own software runs and, on a listed laptop, experimental control;
 /// there the live values come first and the report actions below them.
 /// Closing it ends M-Tool.
 /// </summary>

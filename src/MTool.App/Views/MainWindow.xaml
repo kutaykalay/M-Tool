@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         xmlns:vm="clr-namespace:MTool.App.ViewModels"
         xmlns:res="clr-namespace:MTool.App.Resources"
         mc:Ignorable="d"
@@ -118,14 +119,59 @@
                 </ItemsControl>
             </StackPanel>
 
+            <!-- Fan mode: experimental control only; the P65's fan mode follows the profile. -->
+            <StackPanel Visibility="{Binding Controls.ShowFanModes, Converter={StaticResource BoolToVisible}}">
+                <TextBlock Style="{StaticResource Section}" Margin="2,12,0,6" Text="{x:Static res:Strings.Main_SectionFanMode}" />
+                <ItemsControl ItemsSource="{Binding Controls.FanModeOptions}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource Choice}" Content="{Binding Name}" ToolTip="{Binding Name}" CommandParameter="{Binding Mode}"
+                                    Command="{Binding DataContext.Controls.SetFanModeCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                                <Button.Tag>
+                                    <MultiBinding Converter="{StaticResource Equal}">
+                                        <Binding Path="Mode" />
+                                        <Binding Path="DataContext.Controls.ActiveFanMode" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                    </MultiBinding>
+                                </Button.Tag>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Experimental control: the way back, and off/on. -->
+            <WrapPanel Margin="0,10,0,0" Visibility="{Binding Controls.IsExperimental, Converter={StaticResource BoolToVisible}}">
+                <Button Style="{StaticResource Choice}" Content="{x:Static res:Strings.Wmi2_ControlRevert}" Command="{Binding Controls.RevertExperimentalCommand}"
+                        Visibility="{Binding Controls.ShowTurnOffExperimental, Converter={StaticResource BoolToVisible}}" />
+                <Button Style="{StaticResource Choice}" Content="{x:Static res:Strings.Wmi2_ControlTurnOff}" Command="{Binding Controls.SetExperimentalReadOnlyCommand}"
+                        Visibility="{Binding Controls.ShowTurnOffExperimental, Converter={StaticResource BoolToVisible}}">
+                    <Button.CommandParameter>
+                        <sys:Boolean>True</sys:Boolean>
+                    </Button.CommandParameter>
+                </Button>
+                <Button Style="{StaticResource Choice}" Content="{x:Static res:Strings.Wmi2_ControlEnable}" Command="{Binding Controls.SetExperimentalReadOnlyCommand}"
+                        Visibility="{Binding Controls.ShowTurnOnExperimental, Converter={StaticResource BoolToVisible}}">
+                    <Button.CommandParameter>
+                        <sys:Boolean>False</sys:Boolean>
+                    </Button.CommandParameter>
+                </Button>
+            </WrapPanel>
+
             <!-- AC/battery switching: changes only the settings file, so it is not tied to write access. -->
-            <CheckBox Margin="2,10,0,0" Foreground="{DynamicResource Brush.Text}" ToolTipService.ShowDuration="20000"
-                      IsChecked="{Binding PowerSwitch.IsOn, Mode=OneWay}" Command="{Binding PowerSwitch.ToggleCommand}"
-                      ToolTip="{x:Static res:Strings.Main_PowerSwitchTip}">
-                <TextBlock Text="{x:Static res:Strings.Main_PowerSwitch}" TextWrapping="Wrap" />
-            </CheckBox>
-            <TextBlock Style="{StaticResource Muted}" Margin="22,2,0,0" Text="{Binding PowerSwitch.SourceLabel}"
-                       Visibility="{Binding PowerSwitch.SourceLabel, Converter={StaticResource NotNullToVisible}}" />
+            <StackPanel Visibility="{Binding PowerSwitch.IsAvailable, Converter={StaticResource BoolToVisible}}">
+                <CheckBox Margin="2,10,0,0" Foreground="{DynamicResource Brush.Text}" ToolTipService.ShowDuration="20000"
+                          IsChecked="{Binding PowerSwitch.IsOn, Mode=OneWay}" Command="{Binding PowerSwitch.ToggleCommand}"
+                          ToolTip="{x:Static res:Strings.Main_PowerSwitchTip}">
+                    <TextBlock Text="{x:Static res:Strings.Main_PowerSwitch}" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Style="{StaticResource Muted}" Margin="22,2,0,0" Text="{Binding PowerSwitch.SourceLabel}"
+                           Visibility="{Binding PowerSwitch.SourceLabel, Converter={StaticResource NotNullToVisible}}" />
+            </StackPanel>
 
             <!-- Cooler Boost -->
             <StackPanel Visibility="{Binding Controls.ShowCoolerBoost, Converter={StaticResource BoolToVisible}}">

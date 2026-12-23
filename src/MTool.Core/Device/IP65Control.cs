@@ -16,6 +16,7 @@ public enum WriteMode
 /// <param name="Capabilities">The controls the session's device record has; the UI hides the others.</param>
 /// <param name="Match">Which device record the firmware matched; informational, writes still follow <see cref="FirmwareInfo.IsSupported"/>.</param>
 /// <param name="ExperimentalRecord">The record's name when the values are read with an unverified (draft) record; null otherwise.</param>
+/// <param name="Experimental">Where experimental control stands; null on the P65 and on a laptop that is not listed.</param>
 public sealed record DeviceAccess(
     FirmwareInfo? Firmware,
     WriteMode WriteMode,
@@ -23,7 +24,22 @@ public sealed record DeviceAccess(
     bool PortFeaturesAvailable,
     DeviceCapabilities Capabilities,
     Config.DeviceMatch? Match = null,
-    string? ExperimentalRecord = null);
+    string? ExperimentalRecord = null,
+    ExperimentalAccess? Experimental = null);
+
+/// <param name="ReadOnly">The user chose to only read.</param>
+/// <param name="Confirmed">An owner of this model reported that the controls work: the window no longer calls them experimental.</param>
+public sealed record ExperimentalAccess(bool ReadOnly, bool Confirmed);
+
+/// <summary>What only the experimental control of a listed WMI1 laptop has.</summary>
+public interface IExperimentalControl
+{
+    /// <summary>True refuses every write until it is false again; nothing is written by changing it.</summary>
+    bool ReadOnly { get; set; }
+
+    /// <summary>Both modes back to what they were before M-Tool's first write.</summary>
+    Task<WriteOutcome> RevertAsync(CancellationToken cancellationToken = default);
+}
 
 /// <summary>
 /// Everything the UI may do with the laptop. No register addresses, no write plans: every write

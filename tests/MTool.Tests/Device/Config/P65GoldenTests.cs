@@ -132,10 +132,27 @@ public class P65GoldenTests
     }
 
     [Fact]
-    public void Mode_enums_have_exactly_the_golden_modes()
+    public void Only_the_golden_modes_have_a_p65_byte()
     {
-        Enum.GetNames<PerformanceMode>().Should().Equal(P65Golden.PerformanceModes.Select(m => m.Mode));
-        Enum.GetNames<FanMode>().Should().Equal(P65Golden.FanModes.Select(m => m.Mode));
+        // Turbo and silent exist for experimental WMI1 laptops (plan asama17); the P65's write side must not know them.
+        WithByte<PerformanceMode>(ModeCodes.PerformanceByte).Should().Equal(P65Golden.PerformanceModes.Select(m => m.Mode));
+        WithByte<FanMode>(ModeCodes.FanModeByte).Should().Equal(P65Golden.FanModes.Select(m => m.Mode));
+        Enum.GetNames<PerformanceMode>().Except(P65Golden.PerformanceModes.Select(m => m.Mode)).Should().Equal("Turbo");
+        Enum.GetNames<FanMode>().Except(P65Golden.FanModes.Select(m => m.Mode)).Should().Equal("Silent");
+
+        static IEnumerable<string> WithByte<T>(Func<T, byte> byteOf)
+            where T : struct, Enum => Enum.GetValues<T>().Where(m =>
+        {
+            try
+            {
+                byteOf(m);
+                return true;
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return false;
+            }
+        }).Select(m => m.ToString());
     }
 
     [Fact]

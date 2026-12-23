@@ -114,9 +114,6 @@
   <data name="Settings_InvalidChargeLimit" xml:space="preserve">
     <value>Limite de carga inválido ({0}%); deve ser de {1} a {2}%, ignorado.</value>
   </data>
-  <data name="Settings_InvalidExperimentalWmi2" xml:space="preserve">
-    <value>A configuração do controle experimental WMI2 está incompleta ou é inválida; o controle experimental está desativado. Você pode ativá-lo novamente na janela WMI2.</value>
-  </data>
   <data name="Settings_PairMissingAc" xml:space="preserve">
     <value>O perfil de ventoinha usado na tomada não foi encontrado ({0}); a configuração atual é mantida ao passar para a tomada.</value>
   </data>
@@ -287,5 +284,17 @@
   </data>
   <data name="PortGuard_Changed" xml:space="preserve">
     <value>O acesso à porta alterou outros registradores: {0}.</value>
+  </data>
+  <data name="Write_OutsideLayout" xml:space="preserve">
+    <value>O notebook contém um valor que o M-Tool não espera ({0}), então nada foi gravado.</value>
+  </data>
+  <data name="Write_ValueNotAllowed" xml:space="preserve">
+    <value>Esta configuração não está disponível neste modelo. Nada foi gravado.</value>
+  </data>
+  <data name="Write_AlreadySet" xml:space="preserve">
+    <value>Já está definido: nada foi gravado.</value>
+  </data>
+  <data name="Write_LockReadOnly" xml:space="preserve">
+    <value>o controle experimental está desativado.</value>
   </data>
 </root>

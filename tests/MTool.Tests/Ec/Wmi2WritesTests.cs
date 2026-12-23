@@ -15,10 +15,12 @@ public class Wmi2WritesTests
     private static readonly Wmi2FirmwareList List = Wmi2FirmwareList.Load(
         """
         {
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "sources": ["msi-ec d7fbbd8"],
           "exact": ["15M3EMS1.105", "15M1IMS2.105", "14D3EMS1.116"],
           "families": ["15M3EMS1.1", "15M1IMS2.1", "14D3EMS1.1"],
+          "addedFamilies": {},
+          "confirmed": {},
           "familyOverrides": {
             "15M1IMS2.1": { "eco": "0xC6" },
             "14D3EMS1.1": { "high": "0xC0" }

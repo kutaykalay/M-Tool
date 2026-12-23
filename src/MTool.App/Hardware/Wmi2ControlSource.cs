@@ -7,14 +7,15 @@ using MTool.Core.Settings;
 
 namespace MTool.App.Hardware;
 
-/// <summary>What experimental control is built from; <paramref name="ConsentedFirmware"/> is the firmware the user consented for.</summary>
+/// <summary>What experimental control is built from; <paramref name="Firmware"/> is the one the window has read.</summary>
 /// <param name="IsWmi2Only">Asked right before every write (<see cref="Wmi2ControlSource.IsWmi2Only"/> in the app).</param>
+/// <param name="SessionLock">One per run of M-Tool: a failed write keeps every control opened later locked.</param>
 /// <remarks>
-/// No dry-run: the consent question is the permission to write (Kutay, 2026-11-21), so <c>dryRun</c> in
+/// No dry-run (Kutay, 2026-11-21) and no question before it (Kutay, 2026-12-23), so <c>dryRun</c> in
 /// settings.json does not apply here. Every write is still a click, checked, snapshotted first and read back.
 /// </remarks>
 internal sealed record Wmi2ControlOptions(
-    string ConsentedFirmware, Wmi2FirmwareList List, PreStateStore PreState, Func<bool> IsWmi2Only);
+    string Firmware, Wmi2FirmwareList List, PreStateStore PreState, Func<bool> IsWmi2Only, Wmi2SessionLock SessionLock);
 
 /// <summary>Why experimental control was not opened; the window stays read-only and says so (15c-5).</summary>
 internal enum Wmi2ControlUnavailable
@@ -22,14 +23,11 @@ internal enum Wmi2ControlUnavailable
     /// <summary>The probe did not answer WMI2 (a WMI1 class exists, or nothing): nothing was opened.</summary>
     NotWmi2,
 
-    /// <summary>The running firmware could not be read.</summary>
+    /// <summary>The running firmware could not be read, or read differently than a moment ago.</summary>
     FirmwareUnreadable,
 
-    /// <summary>The consent is for another firmware (an update since): it has to be given again.</summary>
-    OtherFirmware,
-
-    /// <summary>The firmware is not an exact entry of the list: a family match only reads.</summary>
-    NotExactFirmware,
+    /// <summary>The firmware's family is not in the list.</summary>
+    NotListedFirmware,
 }
 
 /// <summary>Control, or why there is none; never both, never neither.</summary>
@@ -49,8 +47,8 @@ internal sealed record Wmi2ControlOpening
 }
 
 /// <summary>
-/// The live WMI2 values plus experimental control (CLAUDE.md, "WMI2 deneysel yazma"; plan asama15 15c-4). Built only
-/// after consent, only when the running firmware is the consented one and an exact list entry; otherwise the window
+/// The live WMI2 values plus experimental control (CLAUDE.md, "Deneysel yazma"; plan asama15 15c-4). Built
+/// only when the firmware reads the same again and its family is listed; otherwise the window
 /// keeps the read-only <see cref="Wmi2LiveSource"/>, which has no write member at all. The gateway runs on the live
 /// source's worker, so a write and a poll never interleave, and the session's layout check is read on it first.
 /// Only one <c>MSI_ACPI</c> session should be open: the window closes the read-only source before opening this.
@@ -68,12 +66,12 @@ internal sealed class Wmi2ControlSource : IWmi2Control
     /// <summary>Probes, opens a writable session and builds control; when control does not apply nothing is left open.</summary>
     /// <exception cref="EcAccessException">The interface cannot be opened or read.</exception>
     public static async Task<Wmi2ControlOpening> OpenAsync(
-        string consentedFirmware, Wmi2FirmwareList list, string dataDirectory, Func<bool> accessGate, IAppLog log,
+        string firmware, Wmi2FirmwareList list, string dataDirectory, Wmi2SessionLock sessionLock, Func<bool> accessGate, IAppLog log,
         CancellationToken cancellationToken)
     {
         // Everything that may throw comes first: from OpenForControl on, CreateAsync owns the open session.
         var options = new Wmi2ControlOptions(
-            consentedFirmware, list, PreStateStore.ForWmi2(dataDirectory), () => IsWmi2Only(WmiProbe.Detect));
+            firmware, list, PreStateStore.ForWmi2(dataDirectory), () => IsWmi2Only(WmiProbe.Detect), sessionLock);
         return Wmi2LiveSource.OpenForControl(accessGate, log) is { } live
             ? await CreateAsync(live, options, log, cancellationToken).ConfigureAwait(false)
             : Wmi2ControlOpening.NotOpened(Wmi2ControlUnavailable.NotWmi2);
@@ -131,11 +129,11 @@ internal sealed class Wmi2ControlSource : IWmi2Control
         var version = await live.ReadFirmwareAsync(cancellationToken).ConfigureAwait(false);
         if (Unavailable(version, options) is { } reason)
         {
-            log.Warn($"WMI2 control not opened ({reason}): firmware {version ?? "unreadable"}, consent for {options.ConsentedFirmware}.");
+            log.Warn($"WMI2 control not opened ({reason}): firmware {version ?? "unreadable"}, expected {options.Firmware}.");
             return Wmi2ControlOpening.NotOpened(reason);
         }
 
-        // WMI2 answers no firmware date; the version is what the list and the consent are keyed on.
+        // WMI2 answers no firmware date; the version is what the list is keyed on.
         var firmware = new FirmwareInfo(version!, Date: "");
         var layout = Wmi2LayoutCheck.Check(await live.ReadStatusAsync(cancellationToken).ConfigureAwait(false));
         if (!layout.Verified)
@@ -143,14 +141,13 @@ internal sealed class Wmi2ControlSource : IWmi2Control
             log.Warn($"WMI2 layout does not fit ({layout}); every WMI2 write is off for this session.");
         }
 
-        var setup = new Wmi2GatewaySetup(options.List, firmware, Consented: true, layout, options.PreState, options.IsWmi2Only, DryRun: false);
+        var setup = new Wmi2GatewaySetup(options.List, firmware, layout, options.PreState, options.IsWmi2Only, options.SessionLock, DryRun: false);
         log.Info($"WMI2 experimental control open for {firmware.Version} (layout {layout}).");
         return Wmi2ControlOpening.Opened(new Wmi2ControlSource(live, new EcGateway(live.Worker, setup, log), layout));
     }
 
     private static Wmi2ControlUnavailable? Unavailable(string? version, Wmi2ControlOptions options) =>
-        version is null ? Wmi2ControlUnavailable.FirmwareUnreadable
-        : !string.Equals(version, options.ConsentedFirmware, StringComparison.Ordinal) ? Wmi2ControlUnavailable.OtherFirmware
-        : options.List.Match(new FirmwareInfo(version, Date: "")) != MatchKind.Exact ? Wmi2ControlUnavailable.NotExactFirmware
+        !string.Equals(version, options.Firmware, StringComparison.Ordinal) ? Wmi2ControlUnavailable.FirmwareUnreadable
+        : !options.List.IsListed(new FirmwareInfo(version!, Date: "")) ? Wmi2ControlUnavailable.NotListedFirmware
         : null;
 }

@@ -10,8 +10,7 @@ public class Wmi2WritePolicyTests
 {
     private static readonly Wmi2WritePolicy Open = new(
         Wmi2Only: true,
-        FirmwareExact: true,
-        Consented: true,
+        FirmwareListed: true,
         LayoutVerified: true,
         PreStateSaved: true,
         SessionLockReason: null,
@@ -21,8 +20,7 @@ public class Wmi2WritePolicyTests
     public static TheoryData<Wmi2WritePolicy, Wmi2WriteBlock> EachConditionAlone => new()
     {
         { Open with { Wmi2Only = false }, Wmi2WriteBlock.NotWmi2Only },
-        { Open with { FirmwareExact = false }, Wmi2WriteBlock.NotExactFirmware },
-        { Open with { Consented = false }, Wmi2WriteBlock.NoConsent },
+        { Open with { FirmwareListed = false }, Wmi2WriteBlock.NotListedFirmware },
         { Open with { LayoutVerified = false }, Wmi2WriteBlock.LayoutNotVerified },
         { Open with { PreStateSaved = false }, Wmi2WriteBlock.NoPreState },
         { Open with { SessionLockReason = "write to 0xD2 failed" }, Wmi2WriteBlock.SessionLocked },
@@ -96,8 +94,7 @@ public class Wmi2WritePolicyTests
     {
         var closed = new Wmi2WritePolicy(
             Wmi2Only: false,
-            FirmwareExact: false,
-            Consented: false,
+            FirmwareListed: false,
             LayoutVerified: false,
             PreStateSaved: false,
             SessionLockReason: "locked",
@@ -105,13 +102,13 @@ public class Wmi2WritePolicyTests
             DryRun: true);
 
         closed.Decide(Wmi2WriteIntent.Change).Should().Be(Wmi2WriteVerdict.Refused(Wmi2WriteBlock.NotWmi2Only));
-        (closed with { Wmi2Only = true }).Decide(Wmi2WriteIntent.Change).Should().Be(Wmi2WriteVerdict.Refused(Wmi2WriteBlock.NotExactFirmware));
+        (closed with { Wmi2Only = true }).Decide(Wmi2WriteIntent.Change).Should().Be(Wmi2WriteVerdict.Refused(Wmi2WriteBlock.NotListedFirmware));
     }
 
     [Fact]
     public void A_closed_condition_is_named_before_an_undefined_intent()
     {
-        (Open with { Consented = false }).Decide((Wmi2WriteIntent)7).Should().Be(Wmi2WriteVerdict.Refused(Wmi2WriteBlock.NoConsent));
+        (Open with { LayoutVerified = false }).Decide((Wmi2WriteIntent)7).Should().Be(Wmi2WriteVerdict.Refused(Wmi2WriteBlock.LayoutNotVerified));
     }
 
     [Theory]
@@ -119,25 +116,24 @@ public class Wmi2WritePolicyTests
     [InlineData(true)]
     public void Only_every_condition_holding_opens_a_write(bool dryRun)
     {
-        const int Conditions = 7;
+        const int Conditions = 6;
         const int AllHold = (1 << Conditions) - 1;
         for (var bits = 0; bits <= AllHold; bits++)
         {
             bool On(int i) => (bits & (1 << i)) != 0;
             var policy = new Wmi2WritePolicy(
                 Wmi2Only: On(0),
-                FirmwareExact: On(1),
-                Consented: On(2),
-                LayoutVerified: On(3),
-                PreStateSaved: On(4),
-                SessionLockReason: On(5) ? null : "locked",
-                WritePathTested: On(6),
+                FirmwareListed: On(1),
+                LayoutVerified: On(2),
+                PreStateSaved: On(3),
+                SessionLockReason: On(4) ? null : "locked",
+                WritePathTested: On(5),
                 DryRun: dryRun);
 
             var verdict = policy.Decide(Wmi2WriteIntent.Change);
 
-            // Dry-run writes nothing, so it does not wait for the write-path test (condition 6).
-            var holding = dryRun ? (bits | (1 << 6)) == AllHold : bits == AllHold;
+            // Dry-run writes nothing, so it does not wait for the write-path test (condition 5).
+            var holding = dryRun ? (bits | (1 << 5)) == AllHold : bits == AllHold;
             var expected = !holding ? Wmi2WriteVerdictKind.Refused : dryRun ? Wmi2WriteVerdictKind.DryRun : Wmi2WriteVerdictKind.Write;
             verdict.Kind.Should().Be(expected, $"conditions 0b{Convert.ToString(bits, 2)}");
             (verdict.Kind == Wmi2WriteVerdictKind.Refused).Should().Be(verdict.Block is not null);

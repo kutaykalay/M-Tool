@@ -44,6 +44,10 @@ public sealed partial class StatusViewModel(INotifier notifier, IUiDispatcher ui
         var readOnly = Strings.Status_ReadOnlyNote;
         (AccessBanner, AccessBannerKind) = access switch
         {
+            { Experimental.ReadOnly: true } => (string.Format(Strings.Status_ExperimentalReadOnly, access.Firmware?.Version), MessageKind.Info),
+            { Experimental.Confirmed: false, WriteMode: WriteMode.Enabled } =>
+                (string.Format(Strings.Status_ExperimentalControl, access.Firmware?.Version), MessageKind.Warning),
+            { Experimental: not null, WriteMode: WriteMode.Locked } => (string.Format(Strings.Status_WritesOff, access.LockReason), MessageKind.Warning),
             { WriteMode: WriteMode.Enabled } => ((string?)null, MessageKind.None),
             { WriteMode: WriteMode.DryRun } => (Strings.Status_DryRun, MessageKind.Info),
             { Firmware: null } => (string.Format(Strings.Status_FirmwareUnread, readOnly), MessageKind.Warning),
@@ -71,6 +75,9 @@ public sealed partial class StatusViewModel(INotifier notifier, IUiDispatcher ui
         {
             WriteStatus.Applied or WriteStatus.DryRun => (outcome.Message, MessageKind.Info),
             WriteStatus.Rejected => (outcome.Message, MessageKind.Warning),
+            // The experimental path has no factory fan table, no Cooler Boost and no lock file to speak of.
+            WriteStatus.FailedRecovered when outcome.IsExperimental => (string.Format(Strings.Wmi2_OutcomeRecovered, outcome.Message), MessageKind.Error),
+            WriteStatus.FailedUnrecovered when outcome.IsExperimental => (string.Format(Strings.Wmi2_OutcomeUnrecovered, outcome.Message), MessageKind.Error),
             WriteStatus.FailedRecovered => (string.Format(Strings.Status_FailedRecovered, outcome.Message), MessageKind.Error),
             WriteStatus.FailedUnrecovered => (string.Format(Strings.Status_FailedUnrecovered, outcome.Message), MessageKind.Error),
             _ => throw new ArgumentOutOfRangeException(nameof(result), outcome.Status, "Unknown write result."),

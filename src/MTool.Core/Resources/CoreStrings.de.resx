@@ -114,9 +114,6 @@
   <data name="Settings_InvalidChargeLimit" xml:space="preserve">
     <value>Ungültiges Ladelimit ({0} %); es muss {1}–{2} % betragen, ignoriert.</value>
   </data>
-  <data name="Settings_InvalidExperimentalWmi2" xml:space="preserve">
-    <value>Die Einstellung für die experimentelle WMI2-Steuerung ist unvollständig oder ungültig; die experimentelle Steuerung ist aus. Sie können sie im WMI2-Fenster wieder einschalten.</value>
-  </data>
   <data name="Settings_PairMissingAc" xml:space="preserve">
     <value>Das Lüfterprofil für den Netzbetrieb wurde nicht gefunden ({0}); beim Wechsel auf Netzbetrieb bleibt die aktuelle Einstellung.</value>
   </data>
@@ -287,5 +284,17 @@
   </data>
   <data name="PortGuard_Changed" xml:space="preserve">
     <value>Der Port-Zugriff hat andere Register geändert: {0}.</value>
+  </data>
+  <data name="Write_OutsideLayout" xml:space="preserve">
+    <value>Der Laptop enthält einen Wert, den M-Tool nicht erwartet ({0}), daher wurde nichts geschrieben.</value>
+  </data>
+  <data name="Write_ValueNotAllowed" xml:space="preserve">
+    <value>Diese Einstellung gibt es auf diesem Modell nicht. Es wurde nichts geschrieben.</value>
+  </data>
+  <data name="Write_AlreadySet" xml:space="preserve">
+    <value>Bereits eingestellt: Es wurde nichts geschrieben.</value>
+  </data>
+  <data name="Write_LockReadOnly" xml:space="preserve">
+    <value>die experimentelle Steuerung ist aus.</value>
   </data>
 </root>

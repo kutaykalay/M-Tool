@@ -11,7 +11,7 @@ namespace MTool.App.Startup;
 internal enum Wmi2ControlPreviewKind
 {
     Works,
-    Consented,
+    ReadOnly,
     DryRun,
     Fail,
     Layout,
@@ -21,20 +21,20 @@ internal enum Wmi2ControlPreviewKind
 /// <summary>
 /// Debug builds only, next to <see cref="Wmi2Preview"/>: experimental control in the preview window, so its look
 /// (buttons, band, questions, results) can be checked on any laptop. MTOOL_WMI2_CONTROL picks how it answers.
-/// Nothing reaches the EC or <c>settings.json</c>: writes change a status held in memory, and the consent is kept
+/// Nothing reaches the EC or <c>settings.json</c>: writes change a status held in memory, and "only read" is kept
 /// in memory too. Release builds have no such type.
 /// </summary>
 internal static class Wmi2ControlPreview
 {
     public const string Variable = "MTOOL_WMI2_CONTROL";
-    private const string Firmware = "15M1IMS2.105"; // the firmware Wmi2Preview answers: an exact list entry
+    private const string Firmware = "15M1IMS2.105"; // the firmware Wmi2Preview answers: a listed one
 
     public static Wmi2ControlPreviewKind Current => Parse(Environment.GetEnvironmentVariable(Variable));
 
-    /// <summary>"consented", "dry", "fail", "layout", "none"; anything else is a control that works.</summary>
+    /// <summary>"readonly", "dry", "fail", "layout", "none"; anything else is a control that works.</summary>
     public static Wmi2ControlPreviewKind Parse(string? value) => value?.Trim().ToLowerInvariant() switch
     {
-        "consented" => Wmi2ControlPreviewKind.Consented,
+        "readonly" => Wmi2ControlPreviewKind.ReadOnly,
         "dry" => Wmi2ControlPreviewKind.DryRun,
         "fail" => Wmi2ControlPreviewKind.Fail,
         "layout" => Wmi2ControlPreviewKind.Layout,
@@ -42,20 +42,19 @@ internal static class Wmi2ControlPreview
         _ => Wmi2ControlPreviewKind.Works,
     };
 
-    /// <summary>A consent in memory; "consented" starts with one, so control opens by itself after the first round.</summary>
-    public static IWmi2Consent Consent(Wmi2ControlPreviewKind kind) => new MemoryConsent(
-        kind == Wmi2ControlPreviewKind.Consented ? new Wmi2ExperimentalConsent(Firmware, DateTimeOffset.UtcNow) : null);
+    /// <summary>In memory; "readonly" starts with control turned off, anything else opens it after the first round.</summary>
+    public static IExperimentalSwitch Switch(Wmi2ControlPreviewKind kind) => new MemorySwitch(kind == Wmi2ControlPreviewKind.ReadOnly);
 
     public static Task<Wmi2ControlOpening> OpenAsync(Wmi2ControlPreviewKind kind, CancellationToken cancellationToken) =>
         Task.FromResult(kind == Wmi2ControlPreviewKind.Unavailable
             ? Wmi2ControlOpening.NotOpened(Wmi2ControlUnavailable.FirmwareUnreadable)
             : Wmi2ControlOpening.Opened(new Control(kind)));
 
-    private sealed class MemoryConsent(Wmi2ExperimentalConsent? consent) : IWmi2Consent
+    private sealed class MemorySwitch(bool readOnly) : IExperimentalSwitch
     {
-        public Wmi2ExperimentalConsent? Current { get; private set; } = consent;
+        public bool ReadOnly { get; private set; } = readOnly;
 
-        public void Save(Wmi2ExperimentalConsent? consent) => Current = consent;
+        public void Save(bool readOnly) => ReadOnly = readOnly;
     }
 
     /// <summary>Holds the four status bytes; a write that works changes them, the next round reads them.</summary>

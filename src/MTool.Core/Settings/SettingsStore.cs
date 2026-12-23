@@ -27,10 +27,10 @@ namespace MTool.Core.Settings;
 /// Ask GitHub for the newest release once at start-up. Off unless the user turns it on: M-Tool goes to
 /// the network only by a user's choice. Added without a new schema version; missing means off.
 /// </param>
-/// <param name="ExperimentalWmi2">
-/// The user turned on experimental control on a WMI2 laptop, for the firmware named there; null means off.
-/// Read only in the WMI2 window, never on the P65. Outside input: <see cref="SettingsSanitizer"/> drops an
-/// incomplete one. Added without a new schema version; missing means off.
+/// <param name="ExperimentalReadOnly">
+/// The user turned experimental control off, so M-Tool only reads; missing means on (Kutay, 2026-12-23). Never read
+/// on the P65. Added without a new schema version; it replaces the consent (<c>experimentalWmi2</c>) of 0.18, which
+/// is ignored when an older file has it.
 /// </param>
 public sealed record AppSettings(
     int SchemaVersion = AppSettings.CurrentSchemaVersion,
@@ -40,7 +40,7 @@ public sealed record AppSettings(
     PowerSwitchSettings? PowerSwitch = null,
     string? Language = null,
     bool AutoUpdateCheck = false,
-    Wmi2ExperimentalConsent? ExperimentalWmi2 = null)
+    bool ExperimentalReadOnly = false)
 {
     public const int CurrentSchemaVersion = 1;
 
@@ -80,20 +80,11 @@ public sealed record AppSettings(
         && PowerSwitch == other.PowerSwitch
         && Language == other.Language
         && AutoUpdateCheck == other.AutoUpdateCheck
-        && ExperimentalWmi2 == other.ExperimentalWmi2;
+        && ExperimentalReadOnly == other.ExperimentalReadOnly;
 
     public override int GetHashCode() =>
-        HashCode.Combine(SchemaVersion, DryRun, Desired, CustomProfiles.Count, PowerSwitch, Language, AutoUpdateCheck, ExperimentalWmi2);
+        HashCode.Combine(SchemaVersion, DryRun, Desired, CustomProfiles.Count, PowerSwitch, Language, AutoUpdateCheck, ExperimentalReadOnly);
 }
-
-/// <summary>
-/// The user's yes to experimental WMI2 control (CLAUDE.md, "WMI2 deneysel yazma"). It holds only for
-/// <paramref name="Firmware"/>: after a BIOS update the window asks again. Both fields are nullable because
-/// the file is outside input; <see cref="SettingsSanitizer"/> keeps the consent only when both are there.
-/// </summary>
-/// <param name="Firmware">The EC firmware the user consented for, as WMI2 reports it.</param>
-/// <param name="At">When the user said yes; for the log only.</param>
-public sealed record Wmi2ExperimentalConsent(string? Firmware, DateTimeOffset? At);
 
 /// <param name="Warning">Set when the file was unusable and defaults were loaded instead. For the user, in the UI language of that moment.</param>
 /// <param name="LogWarning">The same warning for the log, always in English; null when <paramref name="Warning"/> is.</param>

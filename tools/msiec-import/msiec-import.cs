@@ -1,10 +1,10 @@
 #:project ../../src/MTool.Core/MTool.Core.csproj
 #:property PublishAot=false
 
-// Extracts the WMI2 firmware list from msi-ec's msi-ec.c (plan asama15 §4.1). Facts only: the
-// firmware strings of the CONF_G2_* configs. Comments, model names and code are never carried over.
-// Usage (from the repository root):
-//   dotnet run tools/msiec-import/msiec-import.cs -- <msi-ec.c> <commit sha> <output.json>
+// Extracts the WMI2 and WMI1 firmware lists from msi-ec's msi-ec.c (plans asama15 §4.1, asama17). Facts
+// only: firmware strings, and for WMI1 each group's mode bytes. Comments, model names and code are never
+// carried over. Usage (from the repository root):
+//   dotnet run tools/msiec-import/msiec-import.cs -- <msi-ec.c> <commit sha> <wmi2 output.json> <wmi1 output.json>
 
 using System.Text;
 using System.Text.Json;
@@ -15,28 +15,34 @@ using MTool.Core.Device;
 using MTool.Core.Device.Config;
 using MTool.Core.Ec;
 
-if (args.Length != 3 || !Regex.IsMatch(args[1], "^[0-9a-f]{40}$"))
+if (args.Length != 4 || !Regex.IsMatch(args[1], "^[0-9a-f]{40}$"))
 {
-    Console.Error.WriteLine("Usage: msiec-import <msi-ec.c> <40-character commit sha> <output.json>");
+    Console.Error.WriteLine("Usage: msiec-import <msi-ec.c> <40-character commit sha> <wmi2 output.json> <wmi1 output.json>");
     return 2;
 }
 
-var (sourcePath, commit, outputPath) = (args[0], args[1], args[2]);
+var (sourcePath, commit, wmi2Path, wmi1Path) = (args[0], args[1], args[2], args[3]);
 
 try
 {
     var code = CSource.StripComments(File.ReadAllText(sourcePath));
-    var configs = CSource.G2Configs(code);
-    G2Facts.CheckAllAgree(configs);
+    var catalog = DeviceConfigLoader.LoadEmbedded(new ConsoleLog());
 
-    var firmware = CSource.Firmware(code, configs);
-    var json = Output.Build(firmware, commit, configs.Select(c => c.Name), Output.Existing(outputPath));
+    var configs = CSource.Configs(code, "G2");
+    G2Facts.CheckAllAgree(configs);
+    var wmi2Json = Output.BuildWmi2(CSource.Firmware(code, configs), commit, configs.Select(c => c.Name), wmi2Path);
+
+    var groups = CSource.Configs(code, "G1").Select(c => G1Facts.Of(c, CSource.Firmware(code, [c]))).ToList();
+    var wmi1Json = Output.BuildWmi1(groups, commit, wmi1Path);
 
     // The app's own rules decide: a list the app would refuse is never written.
-    var list = Wmi2FirmwareList.Load(json, DeviceConfigLoader.LoadEmbedded(new ConsoleLog()));
-    File.WriteAllText(outputPath, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-    Console.WriteLine($"{configs.Count} configs, {list.Exact.Count} firmware, {list.Families.Count} families, "
-        + $"{list.FamilyOverrides.Count} family overrides kept -> {outputPath}");
+    var wmi2 = Wmi2FirmwareList.Load(wmi2Json, catalog);
+    var wmi1 = Wmi1FirmwareList.Load(wmi1Json, catalog);
+    var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    File.WriteAllText(wmi2Path, wmi2Json, utf8);
+    File.WriteAllText(wmi1Path, wmi1Json, utf8);
+    Console.WriteLine($"WMI2: {configs.Count} configs, {wmi2.Families.Count} families (+{wmi2.AddedFamilies.Count} added by hand), {wmi2.Exact.Count} exact -> {wmi2Path}");
+    Console.WriteLine($"WMI1: {wmi1.Groups.Count} groups, {wmi1.Groups.Sum(g => g.Families.Count)} families -> {wmi1Path}");
     return 0;
 }
 catch (Exception ex) when (ex is ImportException or InvalidDataException or JsonException or IOException
@@ -58,20 +64,20 @@ sealed class ConsoleLog : IAppLog
         Console.Error.WriteLine(exception is null ? $"ERROR {message}" : $"ERROR {message} {exception.Message}");
 }
 
-sealed record G2Config(string Name, string AllowedArray, string Facts);
+sealed record EcConfig(string Name, string AllowedArray, string Body);
 
 static partial class CSource
 {
-    [GeneratedRegex(@"static\s+struct\s+msi_ec_conf\s+CONF_(G2_\d+)\s+__initdata\s*=\s*\{")]
+    [GeneratedRegex(@"static\s+struct\s+msi_ec_conf\s+CONF_(G[12]_\d+)\s+__initdata\s*=\s*\{")]
     private static partial Regex ConfigStart();
 
-    [GeneratedRegex(@"\.allowed_fw\s*=\s*(ALLOWED_FW_G2_\d+)\s*,")]
+    [GeneratedRegex(@"\.allowed_fw\s*=\s*(ALLOWED_FW_G[12]_\d+)\s*,")]
     private static partial Regex AllowedField();
 
     [GeneratedRegex(@"""([^""\\]*)""")]
     private static partial Regex StringLiteral();
 
-    [GeneratedRegex(@"\bCONF_(G2_\d+)\b")]
+    [GeneratedRegex(@"\bCONF_(G[12]_\d+)\b")]
     private static partial Regex AnyConfigName();
 
     /// <summary>Drops // and /* */ comments outside string and character literals.</summary>
@@ -105,29 +111,31 @@ static partial class CSource
         return result.ToString();
     }
 
-    public static IReadOnlyList<G2Config> G2Configs(string code)
+    /// <param name="generation">"G1" (WMI1) or "G2" (WMI2).</param>
+    public static IReadOnlyList<EcConfig> Configs(string code, string generation)
     {
-        var configs = ConfigStart().Matches(code).Select(m =>
+        var all = ConfigStart().Matches(code).Select(m =>
         {
             var body = Block(code, m.Index + m.Length - 1);
             var allowed = AllowedField().Match(body) is { Success: true } a
                 ? a.Groups[1].Value
-                : throw new ImportException($"CONF_{m.Groups[1].Value} names no ALLOWED_FW_G2_* list.");
-            return new G2Config(m.Groups[1].Value, allowed, G2Facts.Of(m.Groups[1].Value, body));
+                : throw new ImportException($"CONF_{m.Groups[1].Value} names no ALLOWED_FW_* list.");
+            return new EcConfig(m.Groups[1].Value, allowed, body);
         }).ToList();
 
         // A config declared in a form the pattern above misses would silently drop its firmware.
         var unparsed = AnyConfigName().Matches(code).Select(m => m.Groups[1].Value).Distinct(StringComparer.Ordinal)
-            .Except(configs.Select(c => c.Name), StringComparer.Ordinal).ToList();
+            .Except(all.Select(c => c.Name), StringComparer.Ordinal).ToList();
         if (unparsed.Count > 0)
         {
             throw new ImportException($"Named but not parsed (declaration form not recognised): {string.Join(", ", unparsed.Select(n => $"CONF_{n}"))}.");
         }
 
-        return configs.Count > 0 ? configs : throw new ImportException("No CONF_G2_* config found.");
+        var configs = all.Where(c => c.Name.StartsWith($"{generation}_", StringComparison.Ordinal)).ToList();
+        return configs.Count > 0 ? configs : throw new ImportException($"No CONF_{generation}_* config found.");
     }
 
-    public static IReadOnlyList<string> Firmware(string code, IReadOnlyList<G2Config> configs)
+    public static IReadOnlyList<string> Firmware(string code, IReadOnlyList<EcConfig> configs)
     {
         var claims = new List<(string Firmware, string Array)>();
         foreach (var array in configs.Select(c => c.AllowedArray).Distinct(StringComparer.Ordinal))
@@ -231,18 +239,17 @@ static partial class G2Facts
 
     public static string Of(string config, string body)
     {
-        var charge = ChargeAddress().Match(body) is { Success: true } c ? c.Groups[1].Value.ToLowerInvariant() : "missing";
         return string.Join(" | ",
-            $"charge={charge}",
+            $"charge={Charge(body)}",
             $"cooler_boost={Field(config, body, "cooler_boost")}",
             $"shift_mode={Field(config, body, "shift_mode")}",
             $"super_battery={Field(config, body, "super_battery")}",
             $"fan_mode={Field(config, body, "fan_mode")}");
     }
 
-    public static void CheckAllAgree(IReadOnlyList<G2Config> configs)
+    public static void CheckAllAgree(IReadOnlyList<EcConfig> configs)
     {
-        var differing = configs.Where(c => c.Facts != Expected).ToList();
+        var differing = configs.Select(c => (c.Name, Facts: Of(c.Name, c.Body))).Where(c => c.Facts != Expected).ToList();
         if (differing.Count > 0)
         {
             throw new ImportException("These configs differ from M-Tool's WMI2 map: "
@@ -250,7 +257,7 @@ static partial class G2Facts
         }
     }
 
-    private static string Field(string config, string body, string name)
+    internal static string Field(string config, string body, string name)
     {
         var start = Regex.Match(body, $@"\.{name}\s*=\s*\{{");
         return start.Success
@@ -258,7 +265,85 @@ static partial class G2Facts
             : throw new ImportException($"CONF_{config} has no .{name}.");
     }
 
+    internal static string Charge(string body) =>
+        ChargeAddress().Match(body) is { Success: true } c ? c.Groups[1].Value.ToLowerInvariant() : "missing";
+
     private static string Hex(byte value) => $"0x{value:x2}";
+}
+
+/// <summary>
+/// One WMI1 group's mode bytes. The addresses, Cooler Boost and the charge limit register must be the ones in
+/// M-Tool's code; an unknown mode name stops the import instead of being dropped.
+/// </summary>
+static partial class G1Facts
+{
+    private const string Unsupported = "missing"; // .charge_control_address = MSI_EC_ADDR_UNSUPP
+
+    [GeneratedRegex(@"\{(\w+),(0x[0-9a-f]+)\}")]
+    private static partial Regex Mode();
+
+    public static Wmi1Group Of(EcConfig config, IReadOnlyList<string> families)
+    {
+        Require(config, "cooler_boost", ".address=0x98,.bit=7,");
+        var charge = G2Facts.Charge(config.Body);
+        if (charge is not ("0xef" or Unsupported))
+        {
+            throw new ImportException($"CONF_{config.Name}: charge limit at {charge}, expected 0xef.");
+        }
+
+        var performance = Modes<PerformanceMode>(config, "shift_mode", Wmi1WriteCeiling.PerformanceRegister, name => name switch
+        {
+            "SM_TURBO_NAME" => PerformanceMode.Turbo,
+            "SM_SPORT_NAME" => PerformanceMode.High,
+            "SM_COMFORT_NAME" => PerformanceMode.Balanced,
+            "SM_ECO_NAME" => PerformanceMode.Eco,
+            _ => (PerformanceMode?)null,
+        });
+        var fan = Modes<FanMode>(config, "fan_mode", Wmi1WriteCeiling.FanModeRegister, name => name switch
+        {
+            "FM_AUTO_NAME" => (FanMode?)FanMode.Auto,
+            "FM_SILENT_NAME" => FanMode.Silent,
+            "FM_ADVANCED_NAME" => FanMode.Advanced,
+            "FM_BASIC_NAME" => null, // M-Tool has no such mode; the byte only counts as known (Wmi1LayoutCheck)
+            _ => throw new ImportException($"CONF_{config.Name}: unknown fan mode {name}."),
+        });
+        return new Wmi1Group(config.Name, families, performance, fan, ChargeLimit: charge != Unsupported);
+    }
+
+    private static Dictionary<T, byte> Modes<T>(EcConfig config, string field, byte register, Func<string, T?> modeOf)
+        where T : struct
+    {
+        var text = G2Facts.Field(config.Name, config.Body, field);
+        if (!text.StartsWith($".address=0x{register:x2},", StringComparison.Ordinal))
+        {
+            throw new ImportException($"CONF_{config.Name}: {field} is not at 0x{register:x2}: {text}");
+        }
+
+        var modes = new Dictionary<T, byte>();
+        foreach (Match match in Mode().Matches(text))
+        {
+            var name = match.Groups[1].Value;
+            if (modeOf(name) is { } mode)
+            {
+                modes.Add(mode, Convert.ToByte(match.Groups[2].Value, 16));
+            }
+            else if (name != "FM_BASIC_NAME")
+            {
+                throw new ImportException($"CONF_{config.Name}: unknown {field} name {name}.");
+            }
+        }
+
+        return modes;
+    }
+
+    private static void Require(EcConfig config, string field, string expected)
+    {
+        var text = G2Facts.Field(config.Name, config.Body, field);
+        if (text != expected)
+        {
+            throw new ImportException($"CONF_{config.Name}: {field} is {text}, expected {expected}");
+        }
+    }
 }
 
 static class Output
@@ -274,46 +359,70 @@ static class Output
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    /// <summary>The hand-written parts of the current file (overrides and non-msi-ec sources), if it exists.</summary>
-    public static (JsonObject Overrides, IReadOnlyList<string> OtherSources) Existing(string path)
+    /// <summary>
+    /// msi-ec lists families since December 2026; full strings only before that. The full strings already in the
+    /// file stay (they say which versions were seen), and so do the parts written by hand.
+    /// </summary>
+    public static string BuildWmi2(IReadOnlyList<string> firmware, string commit, IEnumerable<string> configNames, string path)
     {
-        if (!File.Exists(path))
-        {
-            return (new JsonObject(), []);
-        }
-
-        var root = JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? throw new ImportException($"{path} is not a JSON object.");
-        var overrides = root["familyOverrides"]?.DeepClone() as JsonObject ?? new JsonObject();
-        var sources = root["sources"]?.AsArray().Select(s => s?.GetValue<string>() ?? "")
-            .Where(s => !s.StartsWith(MsiEcSourcePrefix, StringComparison.Ordinal)).ToList() ?? [];
-        return (overrides, sources);
-    }
-
-    public static string Build(
-        IReadOnlyList<string> firmware, string commit, IEnumerable<string> configNames, (JsonObject Overrides, IReadOnlyList<string> OtherSources) existing)
-    {
-        var exact = firmware.Order(StringComparer.Ordinal).ToList();
-        var families = exact.Where(f => f.Length >= DeviceConfigValidator.FamilyLength)
-            .Select(f => f[..DeviceConfigValidator.FamilyLength]).Distinct(StringComparer.Ordinal).ToList();
-
-        var lostFamilies = existing.Overrides.Select(o => o.Key).Where(k => !families.Contains(k, StringComparer.Ordinal)).ToList();
-        if (lostFamilies.Count > 0)
-        {
-            throw new ImportException($"familyOverrides name families msi-ec no longer lists: {string.Join(", ", lostFamilies)}.");
-        }
-
-        var msiEc = $"{MsiEcSourcePrefix}{commit[..7]}, {string.Join(", ", configNames.Select(n => $"CONF_{n}"))}: "
-            + "WMI2 firmware strings, extracted by tools/msiec-import (GPL-2.0-or-later; facts only)";
+        var existing = Existing(path);
+        var families = firmware.Select(Family).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        var exact = firmware.Where(f => f.Length == Wmi2FirmwareList.FirmwareLength)
+            .Concat(Strings(existing["exact"])).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
 
         var root = new JsonObject
         {
             ["schemaVersion"] = Wmi2FirmwareList.SupportedSchemaVersion,
-            ["sources"] = new JsonArray([.. new[] { msiEc }.Concat(existing.OtherSources).Select(s => JsonValue.Create(s))]),
-            ["exact"] = new JsonArray([.. exact.Select(f => JsonValue.Create(f))]),
-            ["families"] = new JsonArray([.. families.Select(f => JsonValue.Create(f))]),
-            ["familyOverrides"] = existing.Overrides,
+            ["sources"] = Sources(existing, commit, configNames, "WMI2 firmware strings"),
+            ["exact"] = Array(exact),
+            ["families"] = Array(families),
+            ["addedFamilies"] = existing["addedFamilies"]?.DeepClone() ?? new JsonObject(),
+            ["familyOverrides"] = existing["familyOverrides"]?.DeepClone() ?? new JsonObject(),
+            ["confirmed"] = existing["confirmed"]?.DeepClone() ?? new JsonObject(),
         };
-
         return root.ToJsonString(Indented) + "\n";
     }
+
+    public static string BuildWmi1(IReadOnlyList<Wmi1Group> groups, string commit, string path)
+    {
+        var existing = Existing(path);
+        var root = new JsonObject
+        {
+            ["schemaVersion"] = Wmi1FirmwareList.SupportedSchemaVersion,
+            ["sources"] = Sources(existing, commit, groups.Select(g => g.Id), "WMI1 firmware strings and mode bytes"),
+            ["groups"] = new JsonArray([.. groups.Select(Group)]),
+            ["confirmed"] = existing["confirmed"]?.DeepClone() ?? new JsonObject(),
+        };
+        return root.ToJsonString(Indented) + "\n";
+    }
+
+    private static JsonObject Group(Wmi1Group group) => new()
+    {
+        ["id"] = group.Id,
+        ["families"] = Array(group.Families.Order(StringComparer.Ordinal)),
+        ["performance"] = Bytes(group.Performance.OrderBy(m => m.Key).Select(m => (m.Key.ToString(), m.Value))),
+        ["fanModes"] = Bytes(group.FanModes.OrderBy(m => m.Key).Select(m => (m.Key.ToString(), m.Value))),
+        ["chargeLimit"] = group.ChargeLimit,
+    };
+
+    private static JsonObject Bytes(IEnumerable<(string Name, byte Value)> modes) =>
+        new(modes.Select(m => KeyValuePair.Create(JsonNamingPolicy.CamelCase.ConvertName(m.Name), (JsonNode?)JsonValue.Create($"0x{m.Value:X2}"))));
+
+    private static JsonObject Existing(string path) =>
+        !File.Exists(path) ? new JsonObject()
+        : JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? throw new ImportException($"{path} is not a JSON object.");
+
+    private static JsonArray Sources(JsonObject existing, string commit, IEnumerable<string> configNames, string what)
+    {
+        var msiEc = $"{MsiEcSourcePrefix}{commit[..7]}, {string.Join(", ", configNames.Select(n => $"CONF_{n}"))}: "
+            + $"{what}, extracted by tools/msiec-import (GPL-2.0-or-later; facts only)";
+        return Array(Strings(existing["sources"]).Where(s => !s.StartsWith(MsiEcSourcePrefix, StringComparison.Ordinal)).Prepend(msiEc));
+    }
+
+    private static string Family(string firmware) =>
+        firmware.Length >= DeviceConfigValidator.FamilyLength ? firmware[..DeviceConfigValidator.FamilyLength] : firmware;
+
+    private static IEnumerable<string> Strings(JsonNode? node) => node?.AsArray().Select(s => s?.GetValue<string>() ?? "") ?? [];
+
+    private static JsonArray Array(IEnumerable<string> items) => new([.. items.Select(i => JsonValue.Create(i))]);
 }

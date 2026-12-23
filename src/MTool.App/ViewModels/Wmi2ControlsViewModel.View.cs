@@ -40,6 +40,9 @@ internal sealed partial class Wmi2ControlsViewModel
     /// <summary>The warning band over the live values: what control writes while it is open, what reading is otherwise.</summary>
     public string Band => IsOpen ? Strings.Wmi2_ControlBand : Strings.Wmi2_ExperimentalBand;
 
+    /// <summary>Hidden while control is open on a model an owner confirmed: it is not experimental any more.</summary>
+    public bool ShowBand => !(IsOpen && _live.FirmwareVersion is { } version && _list?.IsConfirmed(new FirmwareInfo(version, "")) == true);
+
     private void FollowChargeLimit(Wmi2Status? status)
     {
         if (status is null || status.ChargeRaw == _draftFrom)

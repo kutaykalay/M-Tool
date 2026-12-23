@@ -1,7 +1,6 @@
 using MTool.App.ViewModels;
 using MTool.Core.Device;
 using MTool.Core.Ec;
-using MTool.Core.Settings;
 
 namespace MTool.Tests.Fakes;
 
@@ -76,24 +75,24 @@ internal sealed class FakeWmi2Control : IWmi2Control
     private Task<T> Answer<T>(T value) => Error is { } error ? Task.FromException<T>(error) : Task.FromResult(value);
 }
 
-/// <summary>The consent in memory; a save can be made to fail.</summary>
-internal sealed class FakeWmi2Consent : IWmi2Consent
+/// <summary>"Only read" in memory; a save can be made to fail. Starts turned off by the user, so nothing opens by itself.</summary>
+internal sealed class FakeExperimentalSwitch : IExperimentalSwitch
 {
-    public Wmi2ExperimentalConsent? Current { get; set; }
+    public bool ReadOnly { get; set; } = true;
 
-    /// <summary>Every consent asked to be saved, failed or not.</summary>
-    public List<Wmi2ExperimentalConsent?> Saves { get; } = [];
+    /// <summary>Every choice asked to be saved, failed or not.</summary>
+    public List<bool> Saves { get; } = [];
 
     public Exception? Error { get; set; }
 
-    public void Save(Wmi2ExperimentalConsent? consent)
+    public void Save(bool readOnly)
     {
-        Saves.Add(consent);
+        Saves.Add(readOnly);
         if (Error is { } error)
         {
             throw error;
         }
 
-        Current = consent;
+        ReadOnly = readOnly;
     }
 }

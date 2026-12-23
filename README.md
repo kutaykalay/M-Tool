@@ -11,10 +11,11 @@ What it can do depends on the laptop:
 
 - MSI P65 Creator 9SE with EC firmware `16Q4EMS2.107`: full control. Every write was tested by hand
   on this laptop.
-- Newer MSI laptops (WMI2) whose exact firmware msi-ec lists: opt-in
-  [experimental control](#experimental-control-on-msi-ec-models) of Cooler Boost, the performance
-  mode, the fan mode and the charge limit. Nobody has tried it on one of these laptops yet.
-- Other MSI laptops: read-only. The values M-Tool shows there are not verified.
+- About 200 other MSI laptop families that msi-ec or GhostDeck list:
+  [experimental control](#experimental-control-on-listed-laptops), on from the start. Newer laptops
+  (WMI2) get Cooler Boost, the performance mode, the fan mode and the charge limit; older ones
+  (WMI1) get the performance mode and the fan mode. Nobody has tried it on one of these laptops yet.
+- Every other MSI laptop: read-only. The values M-Tool shows there are not verified.
 
 M-Tool is a beta. It writes to your laptop's embedded controller (EC), and you use it at your own
 risk.
@@ -66,19 +67,21 @@ issue reads the same for everyone. To correct a translation, see "Translations" 
 |---|---|---|---|---|
 | MSI P65 Creator 9SE | `16Q4EMS2.107` | WMI1 | yes | yes |
 | MSI P65 Creator 9SE, other firmware (`16Q4EMS2.1xx`) | | WMI1 | yes, unverified | no |
-| Other MSI laptops with WMI1 (mostly Intel 10th gen and older) | | WMI1 | yes, unverified | no |
-| MSI laptops with WMI2 that msi-ec lists (258 firmware versions) | | WMI2 | experimental, a few values; [help check them](#wmi2-testers-wanted) | experimental, [opt-in](#experimental-control-on-msi-ec-models) |
+| MSI laptops with WMI1 that msi-ec lists (61 firmware families, mostly Intel 10th gen and older) | | WMI1 | yes, unverified | [experimental](#experimental-control-on-listed-laptops): performance mode, fan mode |
+| Other MSI laptops with WMI1 | | WMI1 | yes, unverified | no |
+| MSI laptops with WMI2 that msi-ec or GhostDeck list (141 firmware families) | | WMI2 | experimental, a few values; [help check them](#wmi2-testers-wanted) | [experimental](#experimental-control-on-listed-laptops) |
 | Other MSI laptops with WMI2 (mostly Intel 11th gen and newer) | | WMI2 | experimental, a few values | no |
 
-M-Tool checks the firmware at start-up. On any other firmware it only reads, because other models
-use different register layouts and a wrong write could set a fan to the wrong speed. Each new
-model needs its own map, tested on that laptop. Until then, the values M-Tool shows there come from
-the P65's map and may be wrong.
+M-Tool checks the firmware at start-up. A firmware family is the first ten characters of the EC
+firmware, such as `16R5EMS1.1`; the last two change with BIOS updates. On a laptop in none of the
+lists M-Tool only reads, because other models can use different registers and a wrong write could
+set a fan to the wrong speed. The values it shows there come from the P65's map and may be wrong.
 
 On a WMI2 laptop M-Tool opens a reports window instead of the app. Its **Live values
 (experimental)** section reads the temperatures, fan speeds and a few settings through MSI's WMI2
-`Get_*` methods once you choose **Show live values** and answer Yes. It reads about every 2 seconds
-while the window is on screen and writes nothing. The EC addresses come from other projects and
+`Get_*` methods. On a listed laptop that starts by itself; on any other one M-Tool reads only the
+firmware version until you choose **Show live values** and answer Yes. It reads about every 2
+seconds while the window is on screen, and reading writes nothing. The EC addresses come from other projects and
 have not been checked on a WMI2 laptop yet, so every value is shown with its raw byte and marked
 *not verified*.
 
@@ -143,32 +146,34 @@ keeps it across sleep and restarts.
 3. Optional: delete `%AppData%\M-Tool` (settings, logs, dumps). M-Tool writes nothing to the
    registry.
 
-## Experimental control on msi-ec models
+## Experimental control on listed laptops
 
-This is for MSI laptops that have only the WMI2 interface (no WMI1). Nobody has tried it on one of
-these laptops yet.
+This is for MSI laptops other than the P65 whose EC firmware family is in one of M-Tool's built-in
+lists, taken from [msi-ec](https://github.com/BeardOverflow/msi-ec) and
+[GhostDeck](https://github.com/wygodad/ghostdeck). **Nobody has tried it on one of these laptops
+yet**, so M-Tool marks it as experimental until an owner of the model reports that it works. On a
+laptop that is not listed, M-Tool stays read-only and says why.
 
-M-Tool offers it only when the laptop's EC firmware is listed exactly in a built-in list taken from
-[msi-ec](https://github.com/BeardOverflow/msi-ec). With only a family match (same model, other
-version) or no match, the laptop stays read-only and the window says why.
+It is on from the start, without a question. What it can change:
 
-It can change Cooler Boost, the performance mode (the three standard modes), the fan mode (**Auto**
-or **Silent** only) and the charge limit from 50 to 100 %. It changes nothing else and never
-touches the fan curves.
+- on WMI2 laptops: Cooler Boost, the performance mode (the three standard modes), the fan mode
+  (**Auto** or **Silent**) and the charge limit from 50 to 100 %;
+- on WMI1 laptops: the performance mode (with **Turbo** where the laptop has it) and the fan mode
+  (**Auto**, and **Silent** where the laptop has it).
 
-To turn it on, choose **Show live values** in the reports window, then **Turn on experimental
-control…**. M-Tool lists what it can change and asks whether to go on; the default answer is
-**No**. Your Yes is stored for this firmware in `settings.json`, so control opens by itself the
-next time live values start. After a BIOS update M-Tool asks again. **Turn off experimental
-control** forgets the Yes and writes nothing.
+It changes nothing else and never touches the fan curves. **Turn off experimental control** makes
+M-Tool read-only; it keeps that choice and writes nothing.
 
 How it writes:
 
-- There is no trial run. Your Yes is the permission to write, and each switch you change is written
-  to the laptop at once. The `"dryRun"` setting does not apply here.
+- There is no trial run: each button you press is written to the laptop at once. The `"dryRun"`
+  setting does not apply here.
 - Every write is a click of yours. M-Tool never applies anything again by itself: not at start-up,
   not after sleep, not when the power source changes.
-- M-Tool checks each value first and reads it back.
+- M-Tool checks each value first and reads it back. Before the first change of a session it writes a
+  value the laptop already holds, to see that writing works.
+- If a write does not hold, M-Tool writes the old value back and stops writing until it is started
+  again.
 - Before the first change it saves the values the laptop held. **Back to before M-Tool** writes
   them back. That includes a saved charge limit of 10 to 49 %, which M-Tool itself never sets, so
   you do not need MSI Center to restore it.
@@ -178,11 +183,7 @@ expect. If that happens, choose **Back to before M-Tool** or set the value again
 open an [issue](https://github.com/kutaykalay/M-Tool/issues) with the log from
 `%AppData%\M-Tool\logs`. MSI software that is running may undo what M-Tool sets.
 
-The Yes in `settings.json` is not signed. Another program running as the same Windows user could
-write it and open control without the question. Every write would still need your click, and the
-exact firmware match and the value checks would still apply.
-
-To help test it on your model, follow "WMI2 volunteer write protocol" in
+To help test it on your model, follow "Volunteer write protocol" in
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## How to help
@@ -217,11 +218,11 @@ firmware code that is assumed to have no side effects, which is why you have to 
 
 M-Tool's WMI2 reading has not run on a real WMI2 laptop yet. If you have one (most MSI laptops
 from Intel 11th gen on), a ten-minute check helps a lot, and nothing in it writes to the laptop. If
-your firmware is listed exactly and you also want to try experimental control, follow the
-"WMI2 volunteer write protocol" in [CONTRIBUTING.md](CONTRIBUTING.md) afterwards.
+your laptop is listed and you also want to try experimental control, follow the
+"Volunteer write protocol" in [CONTRIBUTING.md](CONTRIBUTING.md) afterwards.
 
-1. Start M-Tool. In the reports window, under **Live values (experimental)**, choose **Show live
-   values** and answer **Yes**. Note what the **msi-ec list** row says.
+1. Start M-Tool. In the reports window, look at **Live values (experimental)**. If they do not
+   start by themselves, choose **Show live values** and answer **Yes**. Note what the **msi-ec list** row says.
 2. Open HWiNFO or MSI Center next to it. Do the CPU and GPU temperatures match within about 3 °C,
    and the fan speeds within about 10 %?
 3. Switch the performance or fan mode (with MSI Center or the laptop's hotkey) and choose **Refresh**.
@@ -329,15 +330,15 @@ switch. Today it fully controls one model, the MSI P65 Creator 9SE.
 ### Does it work on my MSI laptop?
 
 See the list at the top and [Supported devices](#supported-devices). In short: the P65 Creator 9SE
-with firmware `16Q4EMS2.107` is fully supported, a WMI2 laptop whose firmware msi-ec lists exactly
-can use experimental control, and every other MSI laptop is read-only. Sending your laptop's data
+with firmware `16Q4EMS2.107` is fully supported, a laptop whose firmware family is listed has
+experimental control, and every other MSI laptop is read-only. Sending your laptop's data
 with **Send EC data** is how a new model gets added.
 
 ### Can I set a battery charge limit on an MSI laptop without MSI Center?
 
 On the P65, yes: M-Tool sets it between 50 and 100 % and the laptop keeps it across sleep and
 restarts. It needs [PawnIO](https://pawnio.eu), because MSI's WMI interface has no field for the
-charge limit. On a WMI2 laptop that msi-ec lists exactly, experimental control sets it between 50
+charge limit. On a listed WMI2 laptop, experimental control sets it between 50
 and 100 % too, without PawnIO.
 
 ### Is there a G-Helper for MSI laptops?
@@ -350,8 +351,8 @@ and not affiliated with G-Helper.
 
 Every write goes through the gate in [How it works](#how-it-works). On the P65 the first start is a
 dry run that writes nothing, and if a write fails M-Tool restores the factory fan table and stops
-writing. Experimental control on WMI2 laptops writes only after you answer Yes to its risk question
-and only when you change a switch; it never touches fan curves. M-Tool is still a beta, and you use
+writing. Experimental control on other laptops writes only when you press a button and writes the
+old value back if that fails; it never touches fan curves, and nobody has tested it on those models. M-Tool is still a beta, and you use
 it at your own risk.
 
 ### Does M-Tool send data anywhere?
@@ -388,8 +389,8 @@ Without `--confirm`, `--apply` and `--restore` only show what they would write.
 [YAMDCC](https://codeberg.org/Sparronator9999/YAMDCC), the Linux
 [msi-ec](https://github.com/BeardOverflow/msi-ec) driver and
 [GhostDeck](https://github.com/wygodad/ghostdeck) were the references for the register map, the
-other models' records and the WMI2 reading. Only facts were taken, by hand, except the WMI2
-firmware list, whose firmware strings a script extracts from msi-ec. No code was copied. See
+other models' records and the WMI2 reading. Only facts were taken, by hand, except the
+firmware lists, whose firmware strings and mode values a script extracts from msi-ec. No code was copied. See
 "Data sources" in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). EC access goes through
 [PawnIO](https://github.com/namazso/PawnIO).
 

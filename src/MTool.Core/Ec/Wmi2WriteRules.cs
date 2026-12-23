@@ -6,8 +6,8 @@ namespace MTool.Core.Ec;
 /// <summary>Why a WMI2 write was refused before it reached the EC.</summary>
 public enum Wmi2Rejection
 {
-    /// <summary>The running firmware is not an exact entry of the list: a family match only reads.</summary>
-    NotExactFirmware,
+    /// <summary>The running firmware's family is not in the list.</summary>
+    NotListedFirmware,
 
     /// <summary>The register is outside <see cref="Wmi2WriteCeiling"/>.</summary>
     NotWritable,
@@ -51,7 +51,7 @@ public sealed record Wmi2Planned
 
 /// <summary>
 /// The value rules of WMI2 experimental writes (plan asama15 §4.3-4.4), pure: the code's ceiling and the
-/// firmware list's exact entries turn a <see cref="Wmi2Change"/> into one byte. <see cref="Check"/> is the
+/// firmware list's families turn a <see cref="Wmi2Change"/> into one byte. <see cref="Check"/> is the
 /// byte-level gate the gateway runs again right before <c>Set_Data</c>, so it does not trust the planner.
 /// A list that breaks the code's rules (never validated) refuses every write instead of throwing.
 /// </summary>
@@ -80,9 +80,9 @@ public static class Wmi2WriteRules
         ArgumentNullException.ThrowIfNull(list);
         try
         {
-            if (list.Match(firmware) != MatchKind.Exact)
+            if (!list.IsListed(firmware))
             {
-                return Wmi2Planned.Refused(Wmi2Rejection.NotExactFirmware);
+                return Wmi2Planned.Refused(Wmi2Rejection.NotListedFirmware);
             }
 
             if (ValueOf(change, current, list, firmware) is not { } value)
@@ -154,9 +154,9 @@ public static class Wmi2WriteRules
 
     private static Wmi2Rejection? CheckRules(RegisterWrite write, byte current, Wmi2FirmwareList list, FirmwareInfo? firmware, bool restore)
     {
-        if (list.Match(firmware) != MatchKind.Exact)
+        if (!list.IsListed(firmware))
         {
-            return Wmi2Rejection.NotExactFirmware;
+            return Wmi2Rejection.NotListedFirmware;
         }
 
         if (!Wmi2WriteCeiling.Registers.Contains(write.Register))

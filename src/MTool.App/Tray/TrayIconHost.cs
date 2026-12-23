@@ -109,8 +109,12 @@ internal sealed class TrayIconHost : INotifier, IDisposable
 
         // Only changes the settings file, so it stays enabled while writing is locked.
         var powerSwitch = _viewModel.PowerSwitch;
-        _menu.Items.Add(Item(Strings.Tray_PowerSwitch, powerSwitch.IsOn, powerSwitch.ToggleCommand.CanExecute(null),
-            () => Run(powerSwitch.ToggleCommand, null)));
+        if (powerSwitch.IsAvailable)
+        {
+            _menu.Items.Add(Item(Strings.Tray_PowerSwitch, powerSwitch.IsOn, powerSwitch.ToggleCommand.CanExecute(null),
+                () => Run(powerSwitch.ToggleCommand, null)));
+        }
+
         _menu.Items.Add(TrayLanguageItems.For(_viewModel.Language));
         if (_report is { } report)
         {

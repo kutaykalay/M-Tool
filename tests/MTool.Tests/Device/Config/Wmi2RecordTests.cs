@@ -22,9 +22,11 @@ public class Wmi2RecordTests
     [Fact]
     public void The_counts_are_the_ones_the_script_reported()
     {
-        // msi-ec d7fbbd8, CONF_G2_0…G2_6 and G2_10; a re-import that changes them updates this test.
+        // msi-ec 92102fc, CONF_G2_0…G2_6 and G2_10; a re-import that changes them updates this test.
         List.Exact.Should().HaveCount(258);
-        List.Families.Should().HaveCount(118);
+        List.Families.Should().HaveCount(121);
+        List.AddedFamilies.Should().HaveCount(20).And.OnlyContain(f => f.Value.StartsWith("GhostDeck ", StringComparison.Ordinal));
+        List.Confirmed.Should().BeEmpty("no owner has reported on the controls yet");
     }
 
     [Fact]
@@ -35,6 +37,14 @@ public class Wmi2RecordTests
 
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))
             .Should().Be("582a35ab8e0c8e07b824cee63a8cff80c27e7616a024d372f1296bd0e00850ed");
+    }
+
+    [Fact]
+    public void The_families_are_the_reviewed_ones()
+    {
+        var text = string.Join("\n", List.Families.Concat(List.AddedFamilies.Keys).Order(StringComparer.Ordinal));
+
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text))).Should().Be("ad3a52976a469839723c0d230d28f4c9d4f7d85e648563fd6256ee9154ffdb6e");
     }
 
     [Fact]
@@ -51,7 +61,7 @@ public class Wmi2RecordTests
     [Fact]
     public void The_sources_name_both_projects_and_commits()
     {
-        List.Sources.Should().Contain(s => s.StartsWith("msi-ec d7fbbd8,", StringComparison.Ordinal));
+        List.Sources.Should().Contain(s => s.StartsWith("msi-ec 92102fc,", StringComparison.Ordinal));
         List.Sources.Should().Contain(s => s.StartsWith("GhostDeck 1dbd1ef,", StringComparison.Ordinal));
     }
 

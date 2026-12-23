@@ -60,7 +60,7 @@ public sealed class Wmi2WriteJournalTests
 
         journal.Record(new Wmi2WriteOutcome(WriteStatus.Applied, 0xD2, 0xC1)); // already held the value
         journal.Record(new Wmi2WriteOutcome(WriteStatus.DryRun, 0xD2, 0xC1, new RegisterWrite(0xD2, 0xC4)));
-        journal.Record(new Wmi2WriteOutcome(WriteStatus.Rejected, 0xD2, 0xC1, Rejection: Wmi2Rejection.NotExactFirmware));
+        journal.Record(new Wmi2WriteOutcome(WriteStatus.Rejected, 0xD2, 0xC1, Rejection: Wmi2Rejection.NotListedFirmware));
         journal.Record(new Wmi2WriteOutcome(WriteStatus.Rejected, 0xD7, Problem: Wmi2GatewayProblem.Unreachable));
 
         journal.Snapshot().Should().BeNull();

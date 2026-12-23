@@ -18,13 +18,17 @@ public sealed partial class PowerSwitchViewModel : ObservableObject
     private readonly IPowerSource _source;
     private readonly StatusViewModel _status;
 
-    public PowerSwitchViewModel(ProfileService service, IPowerSource source, StatusViewModel status, IUiDispatcher ui)
+    public PowerSwitchViewModel(ProfileService service, IPowerSource source, StatusViewModel status, IUiDispatcher ui, bool isAvailable = true)
     {
+        IsAvailable = isAvailable;
         (_service, _source, _status) = (service, source, status);
         IsOn = service.PowerSwitch.Enabled;
         SourceLabel = LabelOf(source.Current);
         source.Changed += () => ui.Post(() => SourceLabel = LabelOf(_source.Current));
     }
+
+    /// <summary>False with experimental control: nothing is applied by itself there, so there is nothing to switch.</summary>
+    public bool IsAvailable { get; }
 
     [ObservableProperty]
     public partial bool IsOn { get; private set; }

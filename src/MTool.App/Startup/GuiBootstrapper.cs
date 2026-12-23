@@ -104,10 +104,8 @@ internal sealed class GuiBootstrapper : IDisposable
         EcSession session, PowerStateCoordinator coordinator,
         AutoReapplyOptions reapplyOptions, Stack<(string Name, Action Dispose)> teardown)
     {
-        var setup = await WriteAccessBootstrap.CreateAsync(
-            session.Worker, session.Layout, AppPaths.Root, settings.Settings.DryRun, session.PortAvailable, log);
-        setup = setup with { Match = session.Match(setup.Firmware) };
-        var control = new P65Control(session.Worker, setup, session.Layout, log);
+        var (control, firmware, lockReason) = await CreateControlAsync(session, settings.Settings, log);
+        var experimental = control is IExperimentalControl;
         var service = new ProfileService(control, catalog, settings.Store, settings.Settings, log);
 
         var poller = new SensorPoller(
@@ -134,9 +132,14 @@ internal sealed class GuiBootstrapper : IDisposable
         Action? showWakeState = null;
         async void ForgetPortState()
         {
+            if (control is not P65Control p65)
+            {
+                return; // no port on the experimental path
+            }
+
             try
             {
-                await control.ForgetPortStateAsync();
+                await p65.ForgetPortStateAsync();
                 showWakeState?.Invoke();
             }
             catch (Exception ex)
@@ -163,8 +166,8 @@ internal sealed class GuiBootstrapper : IDisposable
         window.SourceInitialized += (_, _) => window.ApplyTitleBarTheme(theme.IsDark);
         theme.Changed += () => window.ApplyTitleBarTheme(theme.IsDark);
 
-        log.Info($"GUI started ({AppVersion}). Firmware: {setup.Firmware?.Version ?? "unreadable"}, writes: {control.Access.WriteMode}" +
-                 (setup.Gateway.LockReasonForLog is { } reason ? $" ({reason})" : ""));
+        log.Info($"GUI started ({AppVersion}). Firmware: {firmware?.Version ?? "unreadable"}, writes: {control.Access.WriteMode}{(experimental ? " (experimental)" : "")}" +
+                 (lockReason is { } reason ? $" ({reason})" : ""));
 
         var reapplier = new AutoReapplier(service.ReapplyAsync, powerEvents, coordinator, TimeProvider.System, log, reapplyOptions);
         var switcher = new PowerSourceSwitcher(
@@ -211,10 +214,33 @@ internal sealed class GuiBootstrapper : IDisposable
 
         // After Attach, so a failure balloon has a visible icon and the start-up refresh is done.
         _ = updates.RunStartupCheckAsync(); // Returns at once unless the user turned it on; never throws.
-        reapplier.Start();
-        switcher.Start();
+        if (!experimental)
+        {
+            // Experimental control writes only on the user's click (CLAUDE.md, "Deneysel yazma").
+            reapplier.Start();
+            switcher.Start();
+        }
+
         poller.Start();
         return new GuiBootstrapper(teardown, service, window, log);
+    }
+
+    /// <summary>The P65's control, or experimental control on a listed WMI1 laptop. Only one gateway is ever built.</summary>
+    private static async Task<(IP65Control Control, FirmwareInfo? Firmware, string? LockReason)> CreateControlAsync(
+        EcSession session, AppSettings settings, IAppLog log)
+    {
+        if (session.Experimental is { } model)
+        {
+            var gateway = new EcGateway(session.Worker, new Wmi1GatewaySetup(model.Firmware, model.Group, PreStateStore.ForWmi1(AppPaths.Root)), log);
+            var control = new Wmi1ExperimentalControl(
+                session.Worker, gateway, session.Layout, model.Firmware, session.Match(model.Firmware), model.Confirmed, settings.ExperimentalReadOnly, log);
+            return (control, model.Firmware, null);
+        }
+
+        var setup = await WriteAccessBootstrap.CreateAsync(
+            session.Worker, session.Layout, AppPaths.Root, settings.DryRun, session.PortAvailable, log);
+        setup = setup with { Match = session.Match(setup.Firmware) };
+        return (new P65Control(session.Worker, setup, session.Layout, log), setup.Firmware, setup.Gateway.LockReasonForLog);
     }
 
     /// <summary>Best effort: without it the switcher's first check after start-up aligns instead.</summary>
@@ -353,7 +379,7 @@ internal sealed class GuiBootstrapper : IDisposable
             var control = Wmi2ControlPreview.Current;
             log.Warn($"{Wmi2ControlPreview.Variable}={control}: experimental control writes to memory only (Debug build).");
             var previewControl = new Wmi2ControlWiring(
-                Wmi2ControlPreview.Consent(control), (_, _, _, ct) => Wmi2ControlPreview.OpenAsync(control, ct), AppPaths.Shown(PreStateStore.ForWmi2(AppPaths.Root).FilePath));
+                Wmi2ControlPreview.Switch(control), (_, _, _, ct) => Wmi2ControlPreview.OpenAsync(control, ct), AppPaths.Shown(PreStateStore.ForWmi2(AppPaths.Root).FilePath));
             ShowReportsOnly(
                 app, instance, log, WmiProbe.UnsupportedMessage(WmiInterface.Wmi2), WmiInterface.Wmi2, _ => Wmi2Preview.Opener(preview)(), previewControl);
             return null;
@@ -397,14 +423,17 @@ internal sealed class GuiBootstrapper : IDisposable
     }
 
     /// <summary>
-    /// Experimental control for the WMI2 window: the consent is saved through the store that read the file. The consent
-    /// is the permission to write, so control does not follow <c>dryRun</c> (Kutay, 2026-11-21). The window offers it
-    /// only on a WMI2 laptop with an exact list entry.
+    /// Experimental control for the WMI2 window, on from the start on a listed laptop (Kutay, 2026-12-23); turning it
+    /// off is saved through the store that read the file. It does not follow <c>dryRun</c> (Kutay, 2026-11-21).
     /// </summary>
-    private static Wmi2ControlWiring Wmi2Control(LoadedSettings settings, FileLog log) => new(
-        new SettingsWmi2Consent(settings.Store, settings.Settings),
-        (gate, list, firmware, ct) => Wmi2ControlSource.OpenAsync(firmware, list, AppPaths.Root, gate, log, ct),
-        AppPaths.Shown(PreStateStore.ForWmi2(AppPaths.Root).FilePath));
+    private static Wmi2ControlWiring Wmi2Control(LoadedSettings settings, FileLog log)
+    {
+        var sessionLock = new Wmi2SessionLock(); // outlives every control the window opens
+        return new Wmi2ControlWiring(
+            new SettingsExperimentalSwitch(settings.Store, settings.Settings),
+            (gate, list, firmware, ct) => Wmi2ControlSource.OpenAsync(firmware, list, AppPaths.Root, sessionLock, gate, log, ct),
+            AppPaths.Shown(PreStateStore.ForWmi2(AppPaths.Root).FilePath));
+    }
 
     /// <summary>
     /// The report actions in a window of their own, until it is closed: no gateway, no port, no tray (a
@@ -444,14 +473,13 @@ internal sealed class GuiBootstrapper : IDisposable
         using var controls = live is null || control is null
             ? null
             : new Wmi2ControlsViewModel(
-                live, OpenControl, new DialogConfirm(() => window, theme), control.Consent,
-                TimeProvider.System, log, detected, wmi2List, control.PreStatePath, journal);
+                live, OpenControl, new DialogConfirm(() => window, theme), control.Switch, log, detected, wmi2List, control.PreStatePath, journal);
         var msiBand = live is null ? null : new MsiSoftwareBand(MsiSoftwareProbe.Default.ReadSoftware, log);
 
-        // The view model asks only on an exact entry of a list that loaded; without one nothing is opened.
+        // The view model opens it only on a listed family of a list that loaded; without one nothing is opened.
         Task<Wmi2ControlOpening> OpenControl(string firmware, CancellationToken ct) => (control, wmi2List) is ({ } wiring, { } list)
             ? wiring.Open(AccessAllowed, list, firmware, ct)
-            : Task.FromResult(Wmi2ControlOpening.NotOpened(Wmi2ControlUnavailable.NotExactFirmware));
+            : Task.FromResult(Wmi2ControlOpening.NotOpened(Wmi2ControlUnavailable.NotListedFirmware));
 
         window = new ReportOnlyWindow(problem, report, status, live, controls, msiBand, theme.IsDark);
         instance.ListenForShowRequests(() => app.Dispatcher.BeginInvoke(() => window.Activate()));

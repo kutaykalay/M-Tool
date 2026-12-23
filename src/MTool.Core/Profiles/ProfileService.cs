@@ -100,9 +100,10 @@ public sealed class ProfileService
             desired => desired with { FanProfile = profile!.Name });
     }
 
+    /// <summary>With experimental control the mode is not kept: nothing reapplies it there, and the P65 has no turbo.</summary>
     public Task<CommandResult> SetPerformanceAsync(PerformanceMode mode) => RunAsync(
         () => _control.SetPerformanceAsync(mode),
-        desired => desired with { Performance = mode });
+        _control is IExperimentalControl ? null : desired => desired with { Performance = mode });
 
     public Task<CommandResult> SetChargeLimitAsync(int percent)
     {
@@ -115,6 +116,38 @@ public sealed class ProfileService
         return RunAsync(
             () => _control.SetChargeLimitAsync(percent),
             desired => desired with { ChargeLimitPercent = percent });
+    }
+
+    /// <summary>Experimental control's own fan mode button; never part of the desired state, which nothing reapplies there.</summary>
+    public Task<CommandResult> SetFanModeAsync(FanMode mode) => RunAsync(() => _control.SetFanModeAsync(mode), update: null);
+
+    /// <summary>Experimental control only: both modes back to before M-Tool.</summary>
+    public Task<CommandResult> RevertExperimentalAsync() => RunAsync(
+        () => _control is IExperimentalControl experimental
+            ? experimental.RevertAsync()
+            : Task.FromResult(RejectedOutcome(Text(nameof(CoreStrings.Rule_NotWritable), Wmi1WriteCeiling.PerformanceRegister))),
+        update: null);
+
+    /// <summary>
+    /// Experimental control on or off (read only) from now on, kept for the next start. Takes its turn, so a write that
+    /// is running ends first. Never writes the EC.
+    /// </summary>
+    public async Task<ProfileCommandResult> SetExperimentalReadOnlyAsync(bool readOnly)
+    {
+        await _oneAtATime.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_control is IExperimentalControl experimental)
+            {
+                experimental.ReadOnly = readOnly;
+            }
+
+            return new ProfileCommandResult(null, Remember(Current.Settings with { ExperimentalReadOnly = readOnly }));
+        }
+        finally
+        {
+            _oneAtATime.Release();
+        }
     }
 
     /// <summary>Temporary switch: never part of the desired state.</summary>

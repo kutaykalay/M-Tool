@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Extensions.Time.Testing;
 using MTool.App.Hardware;
 using MTool.App.Resources;
@@ -8,16 +7,15 @@ using MTool.Core.Device.Config;
 using MTool.Core.Diagnostics;
 using MTool.Core.Ec;
 using MTool.Core.Sensors;
-using MTool.Core.Settings;
 using MTool.Tests.Fakes;
 using static MTool.Tests.Device.Config.DeviceConfigFixtures;
 
 namespace MTool.Tests.ViewModels;
 
 /// <summary>
-/// Experimental control in the WMI2 window (plan asama15 15c-5; CLAUDE.md "WMI2 deneysel yazma"): offered only
-/// on an exact list entry, turned on only after a risk question (No by default), kept per firmware so it opens
-/// by itself until a BIOS update, and every write goes through the gateway with the write-path test first.
+/// Experimental control in the WMI2 window (plans asama15 15c-5, asama17; CLAUDE.md "Deneysel yazma"): on a listed
+/// family it opens by itself without a question unless the user turned it off, and every write goes through the
+/// gateway with the write-path test first. Most tests start turned off, so they decide when it opens.
 /// </summary>
 public sealed partial class Wmi2ControlsViewModelTests : IDisposable
 {
@@ -28,10 +26,12 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     private static readonly Wmi2FirmwareList List = Wmi2FirmwareList.Load(
         """
         {
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "sources": ["msi-ec d7fbbd8"],
           "exact": ["15M3EMS1.105"],
           "families": ["15M3EMS1.1"],
+          "addedFamilies": {},
+          "confirmed": {},
           "familyOverrides": {}
         }
         """,
@@ -40,7 +40,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     private readonly FakeWmi2LiveSource _readOnly = new() { Firmware = Exact };
     private readonly FakeWmi2Control _control = new();
     private readonly FakeConfirm _confirm = new();
-    private readonly FakeWmi2Consent _consent = new();
+    private readonly FakeExperimentalSwitch _switch = new();
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 10, 26, 18, 0, 0, TimeSpan.Zero));
     private readonly ListLog _log = new();
     private readonly List<string> _openedFor = [];
@@ -69,7 +69,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
                 _readOnlyOpens++;
                 return _readOnlyFailsToOpen ? null : _readOnly;
             }, new Wmi2CircuitBreaker(), _confirm, () => true, _time, _log, WmiInterface.Wmi2, list ?? List);
-        _controls = new Wmi2ControlsViewModel(Live, OpenControl, _confirm, _consent, _time, _log, WmiInterface.Wmi2, list ?? List, PreStatePath, _journal);
+        _controls = new Wmi2ControlsViewModel(Live, OpenControl, _confirm, _switch, _log, WmiInterface.Wmi2, list ?? List, PreStatePath, _journal);
         return _controls;
     }
 
@@ -115,7 +115,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task An_exact_firmware_without_consent_is_offered_and_nothing_is_opened()
+    public async Task A_listed_laptop_turned_off_by_the_user_is_offered_and_nothing_is_opened()
     {
         var controls = await ReadingAsync();
 
@@ -128,16 +128,16 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     }
 
     [Theory]
-    [InlineData("15M3EMS1.199")] // family only
-    [InlineData("14F1EMS1.112")] // not in the list
-    public async Task A_firmware_that_is_not_an_exact_entry_is_not_offered_and_says_why(string firmware)
+    [InlineData("15M3EMS2.105")] // another family
+    [InlineData("14F1EMS1.112")]
+    public async Task A_firmware_that_is_not_listed_is_not_offered_and_says_why(string firmware)
     {
         _readOnly.Firmware = firmware;
 
         var controls = await ReadingAsync();
 
         controls.State.Should().Be(Wmi2ControlState.NotOffered);
-        controls.Reason.Should().Be(Strings.Wmi2_ControlNotExact);
+        controls.Reason.Should().Be(Strings.Wmi2_ControlNotListed);
         controls.EnableCommand.CanExecute(null).Should().BeFalse();
     }
 
@@ -148,7 +148,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
         _controls!.Dispose();
         _live!.Dispose();
         _live = new Wmi2LiveViewModel(() => _readOnly, new Wmi2CircuitBreaker(), _confirm, () => true, _time, _log, WmiInterface.Wmi2, list: null);
-        _controls = new Wmi2ControlsViewModel(Live, OpenControl, _confirm, _consent, _time, _log, WmiInterface.Wmi2, list: null, PreStatePath, _journal);
+        _controls = new Wmi2ControlsViewModel(Live, OpenControl, _confirm, _switch, _log, WmiInterface.Wmi2, list: null, PreStatePath, _journal);
 
         await Live.ShowCommand.ExecuteAsync(null);
 
@@ -158,42 +158,12 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Turning_on_asks_with_no_as_the_default_and_no_changes_nothing()
-    {
-        var controls = await ReadingAsync();
-        _confirm.Answer = false;
-
-        await controls.EnableCommand.ExecuteAsync(null);
-
-        _confirm.Questions.Should().Equal(Strings.Wmi2_Confirm, Strings.Wmi2_ControlConfirm);
-        _confirm.DefaultsToYes[^1].Should().BeFalse();
-        _consent.Saves.Should().BeEmpty();
-        _openedFor.Should().BeEmpty();
-        _readOnly.Disposed.Should().BeFalse();
-        controls.State.Should().Be(Wmi2ControlState.Offered);
-    }
-
-    [Fact]
-    public void The_question_names_the_risks_and_the_way_back()
-    {
-        Strings.Wmi2_ControlConfirm.Should().Contain(Strings.Wmi2_ControlRevert).And.Contain("MSI Center").And.Contain("BIOS");
-    }
-
-    [Fact]
-    public void The_question_says_a_change_is_written_at_once_with_no_trial_run()
-    {
-        // The consent is the permission to write (dryRun no longer applies), so the question must say so.
-        var english = Strings.ResourceManager.GetString(nameof(Strings.Wmi2_ControlConfirm), CultureInfo.InvariantCulture);
-
-        english.Should().Contain("no trial run").And.Contain("written to the laptop at once");
-    }
-
-    [Fact]
-    public async Task Yes_saves_the_consent_for_this_firmware_closes_reading_and_opens_control()
+    public async Task Turning_on_again_asks_nothing_is_kept_closes_reading_and_opens_control()
     {
         var controls = await OpenAsync();
 
-        _consent.Saves.Should().Equal(new Wmi2ExperimentalConsent(Exact, _time.GetUtcNow() - Wmi2ReadPolicy.MinInterval));
+        _confirm.Questions.Should().Equal(Strings.Wmi2_Confirm);
+        _switch.Saves.Should().Equal(false);
         _readOnly.Disposed.Should().BeTrue();
         _openedFor.Should().Equal(Exact);
         Live.Source.Should().BeSameAs(_control);
@@ -201,52 +171,55 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
         _control.Calls.Should().BeEmpty("opening control writes nothing");
     }
 
-    [Fact]
-    public async Task A_saved_consent_for_this_firmware_opens_control_by_itself_without_asking()
+    [Theory]
+    [InlineData(Exact)]
+    [InlineData("15M3EMS1.199")] // only its family is listed
+    public async Task A_listed_laptop_opens_control_by_itself_without_a_question_and_writes_nothing(string firmware)
     {
-        _consent.Current = new Wmi2ExperimentalConsent(Exact, DateTimeOffset.UnixEpoch);
+        _switch.ReadOnly = false;
+        _readOnly.Firmware = firmware;
 
         var controls = await ReadingAsync();
         PassMinIntervalUntil(() => controls.State == Wmi2ControlState.Open);
 
         _confirm.Questions.Should().Equal(Strings.Wmi2_Confirm);
-        _openedFor.Should().Equal(Exact);
-        _consent.Saves.Should().BeEmpty();
+        _openedFor.Should().Equal(firmware);
+        _switch.Saves.Should().BeEmpty();
+        _control.Calls.Should().BeEmpty();
+        controls.ShowBand.Should().BeTrue("nobody has confirmed this model");
+    }
+
+    [Fact]
+    public async Task On_a_listed_laptop_showing_the_window_is_enough_to_read_and_open_control()
+    {
+        _switch.ReadOnly = false;
+        var controls = Create();
+
+        Live.SetWindowShown(true);
+        SpinWait.SpinUntil(() => Live.IsStarted, Settle).Should().BeTrue();
+        PassMinIntervalUntil(() => controls.State == Wmi2ControlState.Opening);
+        PassMinIntervalUntil(() => controls.State == Wmi2ControlState.Open);
+
+        _confirm.Questions.Should().BeEmpty();
         _control.Calls.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task A_consent_for_another_firmware_is_not_used_and_the_bios_update_is_named()
+    public async Task On_a_model_an_owner_confirmed_the_band_goes_once_control_is_open()
     {
-        _consent.Current = new Wmi2ExperimentalConsent("15M3EMS1.104", DateTimeOffset.UnixEpoch);
+        var confirmed = List with { Confirmed = new Dictionary<string, string> { ["15M3EMS1.1"] = "M-Tool-reports #99" } };
+        _switch.ReadOnly = false;
 
-        var controls = await ReadingAsync();
-        _time.Advance(Wmi2ReadPolicy.MinInterval);
-        Thread.Sleep(100);
+        var controls = await ReadingAsync(confirmed);
+        controls.ShowBand.Should().BeTrue();
+        PassMinIntervalUntil(() => controls.State == Wmi2ControlState.Open);
 
-        controls.State.Should().Be(Wmi2ControlState.Offered);
-        controls.Reason.Should().Be(Strings.Wmi2_ControlFirmwareChanged);
-        _openedFor.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task After_a_bios_update_yes_replaces_the_old_consent()
-    {
-        _consent.Current = new Wmi2ExperimentalConsent("15M3EMS1.104", DateTimeOffset.UnixEpoch);
-        var controls = await ReadingAsync();
-
-        var enabling = controls.EnableCommand.ExecuteAsync(null);
-        PassMinIntervalUntil(() => enabling.IsCompleted);
-
-        _confirm.Questions.Should().HaveCount(2);
-        _consent.Current!.Firmware.Should().Be(Exact);
-        controls.State.Should().Be(Wmi2ControlState.Open);
+        controls.ShowBand.Should().BeFalse();
     }
 
     [Theory]
     [InlineData("NotWmi2", nameof(Strings.Wmi2_ControlNotWmi2))]
     [InlineData("FirmwareUnreadable", nameof(Strings.Wmi2_ControlFirmwareUnreadable))]
-    [InlineData("OtherFirmware", nameof(Strings.Wmi2_ControlFirmwareChanged))]
     public async Task Control_that_does_not_open_says_why_and_reading_goes_on(string reason, string key)
     {
         _opening = () => Wmi2ControlOpening.NotOpened(Enum.Parse<Wmi2ControlUnavailable>(reason));
@@ -290,13 +263,28 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
         PassMinIntervalUntil(() => again.IsCompleted);
 
         controls.State.Should().Be(Wmi2ControlState.Open);
-        _confirm.Questions.Should().HaveCount(2, "the consent was given once");
+        _confirm.Questions.Should().HaveCount(1);
     }
 
     [Fact]
-    public async Task A_consent_that_cannot_be_saved_still_opens_control_for_this_session_and_says_so()
+    public async Task Turning_off_control_that_did_not_open_clears_the_reason()
     {
-        _consent.Error = new IOException("settings.json is read-only");
+        _opening = () => Wmi2ControlOpening.NotOpened(Wmi2ControlUnavailable.FirmwareUnreadable);
+        var controls = await ReadingAsync();
+        var enabling = controls.EnableCommand.ExecuteAsync(null);
+        PassMinIntervalUntil(() => enabling.IsCompleted);
+        controls.State.Should().Be(Wmi2ControlState.Unavailable);
+
+        var turningOff = controls.TurnOffCommand.ExecuteAsync(null);
+        PassMinIntervalUntil(() => turningOff.IsCompleted);
+
+        (controls.State, controls.Reason, controls.ShowTurnOff).Should().Be((Wmi2ControlState.Offered, null, false));
+    }
+
+    [Fact]
+    public async Task A_choice_that_cannot_be_saved_still_opens_control_for_this_session_and_says_so()
+    {
+        _switch.Error = new IOException("settings.json is read-only");
         var controls = await OpenAsync();
 
         controls.Result.Should().Be(Strings.Wmi2_ConsentNotSaved);
@@ -514,7 +502,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Turning_off_forgets_the_consent_and_goes_back_to_reading_only()
+    public async Task Turning_off_is_kept_and_goes_back_to_reading_only()
     {
         var controls = await OpenAsync();
         var asked = _confirm.Questions.Count;
@@ -522,7 +510,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
         var turningOff = controls.TurnOffCommand.ExecuteAsync(null);
         PassMinIntervalUntil(() => turningOff.IsCompleted);
 
-        _consent.Current.Should().BeNull();
+        _switch.ReadOnly.Should().BeTrue();
         _control.Disposed.Should().BeTrue();
         Live.Source.Should().BeSameAs(_readOnly);
         controls.State.Should().Be(Wmi2ControlState.Offered);
@@ -535,7 +523,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     public async Task Turning_off_when_the_file_cannot_be_saved_still_closes_control_and_says_so()
     {
         var controls = await OpenAsync();
-        _consent.Error = new IOException("locked");
+        _switch.Error = new IOException("locked");
 
         var turningOff = controls.TurnOffCommand.ExecuteAsync(null);
         PassMinIntervalUntil(() => turningOff.IsCompleted);
@@ -592,7 +580,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     [Fact]
     public async Task Closing_the_window_while_auto_open_waits_opens_nothing()
     {
-        _consent.Current = new Wmi2ExperimentalConsent(Exact, DateTimeOffset.UnixEpoch);
+        _switch.ReadOnly = false;
         var controls = await ReadingAsync();
         controls.State.Should().Be(Wmi2ControlState.Opening);
 
@@ -648,7 +636,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task A_turn_off_that_could_not_switch_keeps_the_consent()
+    public async Task A_turn_off_that_could_not_switch_changes_nothing()
     {
         var controls = await OpenAsync();
 
@@ -656,8 +644,8 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
         Live.Dispose(); // the window closed during the 2 s wait
         PassMinIntervalUntil(() => turningOff.IsCompleted);
 
-        _consent.Saves.Should().HaveCount(1, "only the consent given when turning on was saved");
-        _consent.Current.Should().NotBeNull();
+        _switch.Saves.Should().Equal([false], "only turning it on was saved");
+        _switch.ReadOnly.Should().BeFalse();
     }
 
     [Fact]
@@ -697,7 +685,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     public async Task Control_turned_off_stays_off_after_stop_and_show_even_when_it_was_not_saved()
     {
         var controls = await OpenAsync();
-        _consent.Error = new IOException("locked");
+        _switch.Error = new IOException("locked");
         var turningOff = controls.TurnOffCommand.ExecuteAsync(null);
         PassMinIntervalUntil(() => turningOff.IsCompleted);
 
@@ -748,7 +736,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     [Fact]
     public async Task A_source_that_throws_while_closing_does_not_stop_control_from_opening()
     {
-        _consent.Current = new Wmi2ExperimentalConsent(Exact, DateTimeOffset.UnixEpoch);
+        _switch.ReadOnly = false;
         _readOnly.DisposeError = new InvalidOperationException("close failed");
 
         var controls = await ReadingAsync();
