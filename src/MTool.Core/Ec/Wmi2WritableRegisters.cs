@@ -2,7 +2,7 @@ namespace MTool.Core.Ec;
 
 /// <summary>
 /// EC registers for a WMI2 experimental write (CLAUDE.md, "WMI2 deneysel yazma"): reads are
-/// <see cref="Wmi2EcRegisters"/> (<c>Get_Data</c> at <see cref="Wmi2Calls.DataRegisters"/> only), a write is one
+/// <see cref="Wmi2EcRegisters"/> (<c>Get_Data</c> at the listed registers only), a write is one
 /// <c>Set_Data</c> whose request <see cref="Wmi2Writes"/> made, so a register or byte outside the ceiling never
 /// reaches WMI. It does not read back: <see cref="EcGateway"/> verifies every write.
 /// </summary>

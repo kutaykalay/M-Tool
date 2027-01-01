@@ -197,8 +197,16 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
 
         Live.SetWindowShown(true);
         SpinWait.SpinUntil(() => Live.IsStarted, Settle).Should().BeTrue();
-        PassMinIntervalUntil(() => controls.State == Wmi2ControlState.Opening);
-        PassMinIntervalUntil(() => controls.State == Wmi2ControlState.Open);
+
+        // The window starts reading on its own thread, so one step of the clock could come before the timer it should fire.
+        SpinWait.SpinUntil(
+            () =>
+            {
+                _time.Advance(Wmi2ReadPolicy.MinInterval);
+                Thread.Sleep(1);
+                return controls.State == Wmi2ControlState.Open;
+            },
+            Settle).Should().BeTrue();
 
         _confirm.Questions.Should().BeEmpty();
         _control.Calls.Should().BeEmpty();

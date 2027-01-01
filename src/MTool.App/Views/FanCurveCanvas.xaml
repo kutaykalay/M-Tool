@@ -40,16 +40,21 @@
 
         <DockPanel Margin="0,0,0,4">
             <TextBlock Style="{StaticResource Muted}" Text="{x:Static res:Strings.Chart_AxisSpeed}" />
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+            <StackPanel x:Name="Legend" DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                 <!-- Each fan keeps its colour; the one not being edited is drawn faintly. -->
                 <Rectangle Width="10" Height="10" VerticalAlignment="Center" Fill="{DynamicResource Brush.Accent}" />
                 <TextBlock Style="{StaticResource Muted}" Margin="4,0,10,0" Text="CPU" />
-                <Rectangle Width="10" Height="10" VerticalAlignment="Center" Fill="{DynamicResource Brush.ChartSecondary}" />
-                <TextBlock Style="{StaticResource Muted}" Margin="4,0,14,0" Text="GPU" />
-                <Line X1="0" Y1="0" X2="16" Y2="0" VerticalAlignment="Center" Stroke="{DynamicResource Brush.TextMuted}" StrokeThickness="2" />
-                <TextBlock Style="{StaticResource Muted}" Margin="5,0,12,0" Text="{x:Static res:Strings.Chart_LegendRise}" />
-                <Line X1="0" Y1="0" X2="16" Y2="0" VerticalAlignment="Center" Stroke="{DynamicResource Brush.TextMuted}" StrokeThickness="1.5" StrokeDashArray="2 2" />
-                <TextBlock Style="{StaticResource Muted}" Margin="5,0,0,0" Text="{x:Static res:Strings.Chart_LegendDown}" />
+                <StackPanel Orientation="Horizontal">
+                    <Rectangle Width="10" Height="10" VerticalAlignment="Center" Fill="{DynamicResource Brush.ChartSecondary}" />
+                    <TextBlock Style="{StaticResource Muted}" Margin="4,0,14,0" Text="GPU" />
+                </StackPanel>
+                <!-- Where the fan slows down is only known on the P65. -->
+                <StackPanel x:Name="StepLegend" Orientation="Horizontal">
+                    <Line X1="0" Y1="0" X2="16" Y2="0" VerticalAlignment="Center" Stroke="{DynamicResource Brush.TextMuted}" StrokeThickness="2" />
+                    <TextBlock Style="{StaticResource Muted}" Margin="5,0,12,0" Text="{x:Static res:Strings.Chart_LegendRise}" />
+                    <Line X1="0" Y1="0" X2="16" Y2="0" VerticalAlignment="Center" Stroke="{DynamicResource Brush.TextMuted}" StrokeThickness="1.5" StrokeDashArray="2 2" />
+                    <TextBlock Style="{StaticResource Muted}" Margin="5,0,0,0" Text="{x:Static res:Strings.Chart_LegendDown}" />
+                </StackPanel>
             </StackPanel>
         </DockPanel>
 

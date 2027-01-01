@@ -383,6 +383,9 @@
   <data name="Write_ValueNotAllowed" xml:space="preserve">
     <value>This setting is not available on this model. Nothing was written.</value>
   </data>
+  <data name="Write_FanTableUnusable" xml:space="preserve">
+    <value>This laptop's fan table is not one M-Tool could put back, so the fan speeds stay as they are. Nothing was written.</value>
+  </data>
   <data name="Write_AlreadySet" xml:space="preserve">
     <value>Already set: nothing was written.</value>
   </data>

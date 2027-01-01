@@ -63,6 +63,8 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
     private readonly Wmi2WriteJournal _journal;
     private readonly CancellationTokenSource _closing = new();
     private bool _autoOpenTried; // control opens by itself at most once per reading, so a failure does not loop
+    private Wmi2WriteOutcome? _shownOutcome; // the last write or test shown
+    private bool _msiCurveRestored; // after "Back to before M-Tool" a curve that is on is MSI Center's again
     private bool _turnedOff; // the user turned control off in this session: it does not open by itself again
 
     /// <param name="openControl">Opens control for the firmware the window read; it runs off the UI thread.</param>
@@ -98,7 +100,7 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
     [ObservableProperty]
     public partial IReadOnlyList<string> RevertLines { get; private set; } = [];
 
-    /// <summary>A write runs, or its question is open.</summary>
+    /// <summary>A write runs, its question is open, or the curve window reads the fan table.</summary>
     [ObservableProperty]
     public partial bool IsWriting { get; private set; }
 
@@ -113,7 +115,11 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
     public partial PerformanceMode? Performance { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFanCurveOn))]
     public partial Wmi2FanMode? FanMode { get; private set; }
+
+    /// <summary>No fan mode button is lit then: the row says that a curve runs the fans.</summary>
+    public bool IsFanCurveOn => FanMode == Wmi2FanMode.Advanced;
 
     [ObservableProperty]
     public partial int? ChargeLimitPercent { get; private set; }
@@ -155,7 +161,10 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
 
     [RelayCommand(CanExecute = nameof(CanWrite))]
     private Task SetFanModeAsync(Wmi2FanMode mode) =>
-        ChangeAsync(new Wmi2Change.FanMode(mode), _live.LastStatus?.FanMode == Wmi2FanMode.Advanced ? Strings.Wmi2_WarnCustomCurve : null);
+        ChangeAsync(new Wmi2Change.FanMode(mode), IsMsiCurveOn ? Strings.Wmi2_WarnCustomCurve : null);
+
+    /// <summary>A curve M-Tool did not set and cannot turn on again. Once M-Tool wrote one, its own window can.</summary>
+    private bool IsMsiCurveOn => _live.LastStatus?.FanMode == Wmi2FanMode.Advanced && (_msiCurveRestored || Control is not { HasOwnFanTable: true });
 
     [RelayCommand(CanExecute = nameof(CanWrite))]
     private Task SetChargeLimitAsync(int percent) =>
@@ -164,9 +173,11 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
             _live.LastStatus?.ChargeLimitPercent is { } current and < LowestNewChargeLimit ? string.Format(Strings.Wmi2_WarnLowChargeLimit, current) : null);
 
     [RelayCommand(CanExecute = nameof(CanWrite))]
-    private Task RevertAsync() =>
-        RunWriteAsync("back to before M-Tool", warning: null, async control =>
+    private async Task RevertAsync()
+    {
+        await RunWriteAsync("back to before M-Tool", warning: null, async control =>
         {
+            _msiCurveRestored = true;
             var outcomes = await control.RevertAsync(_closing.Token);
             foreach (var outcome in outcomes)
             {
@@ -177,6 +188,8 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
             (Result, ResultKind, RevertLines) = (text.Summary, text.Kind, text.Lines);
             _log.Info($"WMI2 back to before M-Tool: {string.Join(", ", outcomes.Select(Describe))}.");
         });
+        _reverted?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>Goes back to reading only and keeps that choice; nothing is written.</summary>
     [RelayCommand(CanExecute = nameof(CanTurnOff))]
@@ -232,6 +245,7 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
         SetChargeLimitCommand.NotifyCanExecuteChanged();
         RevertCommand.NotifyCanExecuteChanged();
         TurnOffCommand.NotifyCanExecuteChanged();
+        _fanSpeedsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnLiveChanged(object? sender, EventArgs e)
@@ -417,6 +431,7 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
     /// <summary>Also the session's record: a write that reached the EC is kept for "Send EC data".</summary>
     private void Show(Wmi2WriteOutcome outcome)
     {
+        _shownOutcome = outcome;
         _journal.Record(outcome);
         (Result, ResultKind) = (Wmi2OutcomeText.Of(outcome, _preStatePath), Wmi2OutcomeText.KindOf(outcome));
         _log.Info($"WMI2 write {Describe(outcome)}.");

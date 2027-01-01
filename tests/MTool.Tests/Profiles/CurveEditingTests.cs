@@ -256,4 +256,37 @@ public class CurveEditingTests
 
         failures.Should().BeEmpty();
     }
+
+    // --- fixed thresholds (experimental fan speeds) ---
+
+    private static readonly FanCurve Fixed = FanCurve.Of((0, 38), (55, 43), (64, 48), (73, 54), (76, 60), (82, 70), (88, 85));
+
+    [Theory]
+    [InlineData(0, 0, 43)]
+    [InlineData(3, 48, 60)]
+    [InlineData(6, 70, 100)]
+    public void With_fixed_thresholds_a_speed_moves_between_its_neighbours(int index, int min, int max)
+    {
+        var up = Fixed.Points[index].UpThresholdC;
+
+        CurveEditing.SpeedLimits(Fixed, index).Should().Be(new PointLimits(up, up, min, max));
+    }
+
+    [Theory]
+    [InlineData(200, 60)]
+    [InlineData(-5, 48)]
+    [InlineData(55, 55)]
+    public void Moving_a_speed_never_moves_a_threshold(int asked, int expected)
+    {
+        var moved = CurveEditing.MoveSpeed(Fixed, 3, asked);
+
+        moved.Points[3].Should().Be(new FanPoint(73, expected));
+        moved.Points.Where((_, i) => i != 3).Should().Equal(Fixed.Points.Where((_, i) => i != 3));
+    }
+
+    [Fact]
+    public void A_point_that_is_not_there_cannot_be_moved()
+    {
+        FluentActions.Invoking(() => CurveEditing.MoveSpeed(Fixed, 7, 50)).Should().Throw<ArgumentOutOfRangeException>();
+    }
 }

@@ -702,6 +702,63 @@
   <data name="Wmi2_OutcomeInternal" xml:space="preserve">
     <value>M-Tool отклонил эту запись ({0}). Ничего не записано.</value>
   </data>
+  <data name="FanSpeeds_Title" xml:space="preserve">
+    <value>M-Tool · Скорости вентилятора</value>
+  </data>
+  <data name="FanSpeeds_EditTip" xml:space="preserve">
+    <value>Изменить скорости вентилятора на графике</value>
+  </data>
+  <data name="FanSpeeds_CurveOn" xml:space="preserve">
+    <value>Своя кривая</value>
+  </data>
+  <data name="FanSpeeds_Idle" xml:space="preserve">
+    <value>Простой</value>
+  </data>
+  <data name="FanSpeeds_FixedNote" xml:space="preserve">
+    <value>Температуры заданы ноутбуком и не меняются. Вы настраиваете только скорости.</value>
+  </data>
+  <data name="FanSpeeds_OneFanNote" xml:space="preserve">
+    <value>Если в ноутбуке один вентилятор, он следует более высокой из двух кривых.</value>
+  </data>
+  <data name="FanSpeeds_On" xml:space="preserve">
+    <value>Сейчас вентиляторы следуют этой кривой.</value>
+  </data>
+  <data name="FanSpeeds_Off" xml:space="preserve">
+    <value>Сейчас вентиляторами управляет сам ноутбук. «Применить» включает эту кривую вместо автоматического или тихого режима.</value>
+  </data>
+  <data name="FanSpeeds_NotEditable" xml:space="preserve">
+    <value>M-Tool не смог бы восстановить таблицу вентиляторов этого ноутбука, поэтому скорости здесь изменить нельзя.</value>
+  </data>
+  <data name="FanSpeeds_Factory" xml:space="preserve">
+    <value>Заводские</value>
+  </data>
+  <data name="FanSpeeds_FactoryTip" xml:space="preserve">
+    <value>Возвращает скорости до первой кривой M-Tool и включает автоматический режим</value>
+  </data>
+  <data name="FanSpeeds_FactoryNone" xml:space="preserve">
+    <value>M-Tool не менял скорости вентилятора на этом ноутбуке</value>
+  </data>
+  <data name="FanSpeeds_AllowedRange" xml:space="preserve">
+    <value>{0}–{1} %</value>
+  </data>
+  <data name="FanSpeeds_PointHelp" xml:space="preserve">
+    <value>Меняйте скорость стрелками вверх и вниз, с Shift по 5. Допустимо: {0}</value>
+  </data>
+  <data name="FanSpeeds_DiscardQuestion" xml:space="preserve">
+    <value>Изменённые скорости не применены. Всё равно закрыть?</value>
+  </data>
+  <data name="FanSpeeds_Busy" xml:space="preserve">
+    <value>Выполняется другое действие, или изменение настроек отключено. Ничего не записано; повторите чуть позже.</value>
+  </data>
+  <data name="Wmi2_FanSpeeds" xml:space="preserve">
+    <value>Скорости вентилятора</value>
+  </data>
+  <data name="Wmi2_RefusedFanCurve" xml:space="preserve">
+    <value>При нагреве вентилятор работал бы слишком медленно, или скорости не возрастают. Ничего не записано.</value>
+  </data>
+  <data name="Wmi2_RefusedFanTable" xml:space="preserve">
+    <value>M-Tool не смог бы восстановить таблицу вентиляторов этого ноутбука, поэтому скорости остаются прежними. Ничего не записано.</value>
+  </data>
   <data name="Wmi2_RefusedValue" xml:space="preserve">
     <value>Это значение недопустимо для этой модели. Ничего не записано.</value>
   </data>

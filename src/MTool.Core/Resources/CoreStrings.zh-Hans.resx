@@ -291,6 +291,9 @@
   <data name="Write_ValueNotAllowed" xml:space="preserve">
     <value>此机型不支持该设置。未写入任何内容。</value>
   </data>
+  <data name="Write_FanTableUnusable" xml:space="preserve">
+    <value>M-Tool 无法恢复这台笔记本电脑的风扇表，因此风扇转速保持不变。未写入任何内容。</value>
+  </data>
   <data name="Write_AlreadySet" xml:space="preserve">
     <value>已是该设置：未写入任何内容。</value>
   </data>

@@ -54,7 +54,7 @@ public sealed class EcGatewayWmi2Tests : IDisposable
 
     private Wmi2GatewaySetup Setup(string? firmware = Standard) =>
         new(List, firmware is null ? null : new FirmwareInfo(firmware, ""), Layout: Verified,
-            PreState: Store, IsWmi2Only: () => _wmi2Only, SessionLock: _sessionLock, DryRun: false, Now: () => Now);
+            PreState: Store, FanPreState: PreStateStore.ForWmi2Fans(_folder), IsWmi2Only: () => _wmi2Only, SessionLock: _sessionLock, DryRun: false, Now: () => Now);
 
     private EcGateway Gateway(Wmi2GatewaySetup? setup = null) => new(_worker, setup ?? Setup(), _log);
 

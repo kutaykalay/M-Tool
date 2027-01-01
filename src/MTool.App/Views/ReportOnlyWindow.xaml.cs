@@ -19,10 +19,15 @@ internal partial class ReportOnlyWindow : Window
 {
     private const int ScreenMargin = 12;
 
+    private readonly Func<FanSpeedEditorWindow?> _createFanSpeedEditor;
+    private FanSpeedEditorWindow? _fanSpeedEditor;
+
+    /// <param name="createFanSpeedEditor">The curve window; null without experimental control.</param>
     public ReportOnlyWindow(
         string problem, ReportViewModel report, StatusViewModel status, Wmi2LiveViewModel? live, Wmi2ControlsViewModel? controls,
-        MsiSoftwareBand? msiBand, bool dark)
+        MsiSoftwareBand? msiBand, Func<FanSpeedEditorWindow?> createFanSpeedEditor, bool dark)
     {
+        _createFanSpeedEditor = createFanSpeedEditor;
         InitializeComponent();
         ProblemText.Text = problem;
         DataContext = new Context(report, status, live, controls, msiBand);
@@ -46,6 +51,33 @@ internal partial class ReportOnlyWindow : Window
         ReportViewModel Report, StatusViewModel Status, Wmi2LiveViewModel? Live, Wmi2ControlsViewModel? Controls, MsiSoftwareBand? MsiBand);
 
     private bool IsOnScreen => IsVisible && WindowState != WindowState.Minimized;
+
+    /// <summary>The curve window writes through this window's control, so it cannot outlive it.</summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!e.Cancel)
+        {
+            _fanSpeedEditor?.CloseForExit();
+        }
+    }
+
+    /// <summary>One curve window at a time: a second click brings the open one to the front.</summary>
+    private void OnEditFanSpeedsClick(object sender, RoutedEventArgs e)
+    {
+        if (_fanSpeedEditor is null)
+        {
+            if (_createFanSpeedEditor() is not { } editor)
+            {
+                return;
+            }
+
+            _fanSpeedEditor = editor;
+            _fanSpeedEditor.Closed += (_, _) => _fanSpeedEditor = null;
+        }
+
+        MainWindow.BringToFront(_fanSpeedEditor);
+    }
 
     /// <summary>After a display scale change the window may not fit any more: centre it again once laid out.</summary>
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)

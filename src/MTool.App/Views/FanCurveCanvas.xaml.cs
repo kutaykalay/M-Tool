@@ -27,6 +27,9 @@ internal partial class FanCurveCanvas : UserControl
     public static readonly DependencyProperty SelectedFanProperty = Register(nameof(SelectedFan), typeof(CurveFan), CurveFan.Cpu);
     public static readonly DependencyProperty IsReadOnlyProperty = Register(nameof(IsReadOnly), typeof(bool), false);
 
+    public static readonly DependencyProperty FixedThresholdsProperty = Register(nameof(FixedThresholds), typeof(bool), false);
+    public static readonly DependencyProperty IsSingleFanProperty = Register(nameof(IsSingleFan), typeof(bool), false);
+
     private const double LeftMargin = 36;
     private const double RightMargin = 10;
     private const double TopMargin = ThumbRadius;
@@ -98,6 +101,20 @@ internal partial class FanCurveCanvas : UserControl
         set => SetValue(IsReadOnlyProperty, value);
     }
 
+    /// <summary>Points move only up and down, and where the fan slows down again is not known, so it is not drawn.</summary>
+    public bool FixedThresholds
+    {
+        get => (bool)GetValue(FixedThresholdsProperty);
+        set => SetValue(FixedThresholdsProperty, value);
+    }
+
+    /// <summary>One curve: nothing to tell apart in the legend.</summary>
+    public bool IsSingleFan
+    {
+        get => (bool)GetValue(IsSingleFanProperty);
+        set => SetValue(IsSingleFanProperty, value);
+    }
+
     private Rect Plot => new(
         LeftMargin,
         TopMargin,
@@ -157,6 +174,8 @@ internal partial class FanCurveCanvas : UserControl
 
     private void Redraw()
     {
+        Legend.Visibility = IsSingleFan ? Visibility.Collapsed : Visibility.Visible;
+        StepLegend.Visibility = FixedThresholds ? Visibility.Collapsed : Visibility.Visible;
         AutomationProperties.SetName(this, string.Format(Strings.Chart_Name, SelectedFan == CurveFan.Cpu ? "CPU" : "GPU"));
         var plot = Plot;
         if (Points is not { Count: CurveValidator.PointCount } points || plot.Width <= 0 || plot.Height <= 0)
@@ -180,6 +199,7 @@ internal partial class FanCurveCanvas : UserControl
             var to = CurveChartScale.ToPixel(marker.C, marker.ToPct, plot);
             (_markers[i].X1, _markers[i].Y1, _markers[i].X2, _markers[i].Y2) = (from.X, from.Y, to.X, to.Y);
             _markers[i].SetResourceReference(Shape.StrokeProperty, main);
+            _markers[i].Visibility = FixedThresholds ? Visibility.Collapsed : Visibility.Visible;
         }
 
         for (var i = 0; i < _thumbs.Count; i++)
@@ -204,9 +224,9 @@ internal partial class FanCurveCanvas : UserControl
         Canvas.SetTop(thumb, pixel.Y - ThumbRadius);
         Panel.SetZIndex(thumb, thumb.IsKeyboardFocused ? 1 : 0);
         thumb.SetResourceReference(ForegroundProperty, brush);
-        thumb.Cursor = IsReadOnly ? Cursors.Arrow : Cursors.SizeAll;
+        thumb.Cursor = IsReadOnly ? Cursors.Arrow : FixedThresholds ? Cursors.SizeNS : Cursors.SizeAll;
         AutomationProperties.SetName(thumb, point.AccessibleName);
-        AutomationProperties.SetHelpText(thumb, IsReadOnly ? Strings.Editor_BuiltInReadOnly : point.HelpText);
+        AutomationProperties.SetHelpText(thumb, !IsReadOnly ? point.HelpText : FixedThresholds ? Strings.FanSpeeds_NotEditable : Strings.Editor_BuiltInReadOnly);
     }
 
     // The box the focused point may move in, so a point that stops shows why.
@@ -260,7 +280,7 @@ internal partial class FanCurveCanvas : UserControl
         }
 
         var point = points[(int)thumb.Tag];
-        Request(point.Index, point.IsIdle ? point.UpC : value.C, value.Pct);
+        Request(point.Index, point.IsIdle || FixedThresholds ? point.UpC : value.C, value.Pct);
     }
 
     private void OnThumbKeyDown(object sender, KeyEventArgs e)

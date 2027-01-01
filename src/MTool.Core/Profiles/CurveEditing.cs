@@ -65,6 +65,30 @@ public static class CurveEditing
         return new FanCurve(Array.AsReadOnly(points));
     }
 
+    /// <summary>Where a speed may go when the thresholds are the laptop's own: between its neighbours. The hot end is the validator's.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not a point of the curve.</exception>
+    public static PointLimits SpeedLimits(FanCurve curve, int index)
+    {
+        var points = curve.Points;
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, points.Count);
+        var up = points[index].UpThresholdC;
+        return new PointLimits(
+            up, up,
+            index == 0 ? 0 : points[index - 1].SpeedPercent,
+            index == points.Count - 1 ? ExperimentalFanTable.MaxSpeedPercent : points[index + 1].SpeedPercent);
+    }
+
+    /// <summary>A new curve with one speed moved to the nearest allowed value; every threshold stays.</summary>
+    /// <inheritdoc cref="SpeedLimits" path="/exception"/>
+    public static FanCurve MoveSpeed(FanCurve curve, int index, int speedPercent)
+    {
+        var limits = SpeedLimits(curve, index);
+        var points = curve.Points.ToArray();
+        points[index] = points[index] with { SpeedPercent = Clamp(speedPercent, limits.MinSpeedPercent, limits.MaxSpeedPercent, points[index].SpeedPercent) };
+        return new FanCurve(Array.AsReadOnly(points));
+    }
+
     private static int Clamp(int value, int min, int max, int current) => min > max ? current : Math.Clamp(value, min, max);
 
     private static void Check(FanCurve curve, int index, IReadOnlyList<int> downOffsets)

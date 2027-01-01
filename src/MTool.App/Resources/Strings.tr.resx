@@ -702,6 +702,63 @@
   <data name="Wmi2_OutcomeInternal" xml:space="preserve">
     <value>M-Tool bu yazmayı reddetti ({0}). Hiçbir şey yazılmadı.</value>
   </data>
+  <data name="FanSpeeds_Title" xml:space="preserve">
+    <value>M-Tool · Fan hızları</value>
+  </data>
+  <data name="FanSpeeds_EditTip" xml:space="preserve">
+    <value>Fan hızlarını grafik üzerinde değiştir</value>
+  </data>
+  <data name="FanSpeeds_CurveOn" xml:space="preserve">
+    <value>Özel eğri</value>
+  </data>
+  <data name="FanSpeeds_Idle" xml:space="preserve">
+    <value>Boşta</value>
+  </data>
+  <data name="FanSpeeds_FixedNote" xml:space="preserve">
+    <value>Sıcaklıklar dizüstünün kendisine ait ve değişmez. Yalnızca hızları ayarlarsınız.</value>
+  </data>
+  <data name="FanSpeeds_OneFanNote" xml:space="preserve">
+    <value>Bu dizüstünde tek fan varsa, fan iki eğriden yüksek olanı izler.</value>
+  </data>
+  <data name="FanSpeeds_On" xml:space="preserve">
+    <value>Fanlar şu an bu eğriyi izliyor.</value>
+  </data>
+  <data name="FanSpeeds_Off" xml:space="preserve">
+    <value>Fanları şu an dizüstü kendisi yönetiyor. "Uygula", otomatik ya da sessiz fan modunun yerine bu eğriyi açar.</value>
+  </data>
+  <data name="FanSpeeds_NotEditable" xml:space="preserve">
+    <value>M-Tool bu dizüstünün fan tablosunu eski haline getiremez, bu yüzden hızlar buradan değiştirilemez.</value>
+  </data>
+  <data name="FanSpeeds_Factory" xml:space="preserve">
+    <value>Fabrika</value>
+  </data>
+  <data name="FanSpeeds_FactoryTip" xml:space="preserve">
+    <value>M-Tool'un ilk eğrisinden önceki hızları geri yükler ve fan modunu otomatiğe alır</value>
+  </data>
+  <data name="FanSpeeds_FactoryNone" xml:space="preserve">
+    <value>M-Tool bu dizüstünde fan hızlarını değiştirmedi</value>
+  </data>
+  <data name="FanSpeeds_AllowedRange" xml:space="preserve">
+    <value>%{0}–{1}</value>
+  </data>
+  <data name="FanSpeeds_PointHelp" xml:space="preserve">
+    <value>Hızı yukarı ve aşağı ok tuşlarıyla değiştirin, Shift ile 5'er. İzin verilen: {0}</value>
+  </data>
+  <data name="FanSpeeds_DiscardQuestion" xml:space="preserve">
+    <value>Değiştirdiğiniz hızlar uygulanmadı. Yine de kapatılsın mı?</value>
+  </data>
+  <data name="FanSpeeds_Busy" xml:space="preserve">
+    <value>Başka bir işlem sürüyor ya da ayar değiştirme kapalı. Hiçbir şey yazılmadı; biraz sonra yeniden deneyin.</value>
+  </data>
+  <data name="Wmi2_FanSpeeds" xml:space="preserve">
+    <value>Fan hızları</value>
+  </data>
+  <data name="Wmi2_RefusedFanCurve" xml:space="preserve">
+    <value>Dizüstü ısındığında fan fazla yavaş kalırdı ya da hızlar artan sırada değil. Hiçbir şey yazılmadı.</value>
+  </data>
+  <data name="Wmi2_RefusedFanTable" xml:space="preserve">
+    <value>M-Tool bu dizüstünün fan tablosunu eski haline getiremez, bu yüzden fan hızları olduğu gibi kalıyor. Hiçbir şey yazılmadı.</value>
+  </data>
   <data name="Wmi2_RefusedValue" xml:space="preserve">
     <value>Bu değere bu modelde izin verilmiyor. Hiçbir şey yazılmadı.</value>
   </data>

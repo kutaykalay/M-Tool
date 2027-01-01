@@ -21,6 +21,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly SensorPoller _poller;
     private readonly ProfileService _service;
     private readonly IUiDispatcher _ui;
+    private readonly IP65Control _control;
     private string? _autoReapplyMessage;
     private bool _windowVisible;
 
@@ -28,7 +29,7 @@ public sealed partial class MainViewModel : ObservableObject
         SensorPoller poller, ProfileService service, IP65Control control, IPowerSource powerSource, INotifier notifier, IUiDispatcher ui, TimeProvider time,
         CultureInfo? windowsUi = null)
     {
-        (_poller, _service, _ui) = (poller, service, ui);
+        (_poller, _service, _ui, _control) = (poller, service, ui, control);
         Status = new StatusViewModel(notifier, ui, time);
         Controls = new ControlsViewModel(service, control, Status, ui);
         PowerSwitch = new PowerSwitchViewModel(service, powerSource, Status, ui, isAvailable: control is not IExperimentalControl);
@@ -125,6 +126,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>A new editor for one editor window; the window disposes it when it closes.</summary>
     public FanCurveEditorViewModel CreateEditor(IConfirm confirm) => new(_service, Controls, Status, confirm, _ui);
+
+    /// <summary>The curve window of experimental control; the window disposes it when it closes.</summary>
+    internal FanSpeedEditorViewModel CreateFanSpeedEditor(IConfirm confirm) => _control is IExperimentalControl experimental
+        ? new FanSpeedEditorViewModel(new Wmi1FanSpeedSource(Controls, Status, experimental), confirm)
+        : throw new InvalidOperationException("Only experimental control has fan speeds of its own; the P65 has profiles.");
 
     // A whole sentence per trigger: the words around the trigger do not keep their order in every language.
     private static string FailedFormat(ReapplyTrigger trigger) => trigger switch

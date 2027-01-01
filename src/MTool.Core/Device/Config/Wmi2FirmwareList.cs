@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using MTool.Core.Ec;
@@ -26,6 +27,9 @@ public sealed partial record Wmi2FirmwareList(
     IReadOnlyDictionary<string, string> Confirmed)
 {
     public const int SupportedSchemaVersion = 2;
+
+    /// <summary>Family → where it was seen: laptops with one fan, whose second fan table M-Tool never writes. Added by hand.</summary>
+    public IReadOnlyDictionary<string, string> SingleFan { get; init; } = FrozenDictionary<string, string>.Empty;
 
     /// <summary>The EC firmware string: <c>xxxxbMSn.yzz</c>.</summary>
     public const int FirmwareLength = 12;
@@ -98,6 +102,9 @@ public sealed partial record Wmi2FirmwareList(
 
     /// <summary>An owner of this family reported that the controls work.</summary>
     public bool IsConfirmed(FirmwareInfo? firmware) => IsListed(firmware) && Confirmed.ContainsKey(FamilyOf(firmware!.Version)!);
+
+    /// <summary>A source says this laptop has one fan.</summary>
+    public bool IsSingleFan(FirmwareInfo? firmware) => IsListed(firmware) && SingleFan.ContainsKey(FamilyOf(firmware!.Version)!);
 
     private bool HasFamily(string family) => Families.Contains(family, StringComparer.Ordinal) || AddedFamilies.ContainsKey(family);
 
@@ -181,6 +188,8 @@ public sealed partial record Wmi2FirmwareList(
         CheckFirmware(list, errors);
         CheckNotes("addedFamilies", list.AddedFamilies, errors);
         CheckNotes("confirmed", list.Confirmed, errors);
+        CheckNotes("singleFan", list.SingleFan, errors);
+        errors.AddRange(list.SingleFan.Keys.Where(f => !list.HasFamily(f)).Select(f => $"singleFan \"{ConfigText.Show(f)}\" is not in the families."));
         errors.AddRange(list.AddedFamilies.Keys.Where(f => list.Families.Contains(f, StringComparer.Ordinal))
             .Select(f => $"family \"{ConfigText.Show(f)}\" is listed twice."));
         errors.AddRange(list.Confirmed.Keys.Where(f => !list.HasFamily(f)).Select(f => $"confirmed \"{ConfigText.Show(f)}\" is not in the families."));
@@ -199,6 +208,7 @@ public sealed partial record Wmi2FirmwareList(
         || l.Families is null || l.Families.Any(f => f is null)
         || l.AddedFamilies is null || l.AddedFamilies.Values.Any(s => s is null)
         || l.Confirmed is null || l.Confirmed.Values.Any(s => s is null)
+        || l.SingleFan is null || l.SingleFan.Values.Any(s => s is null)
         || l.FamilyOverrides is null || l.FamilyOverrides.Values.Any(m => m is null);
 
     private static void CheckFirmware(Wmi2FirmwareList list, List<string> errors)

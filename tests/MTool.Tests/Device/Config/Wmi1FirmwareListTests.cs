@@ -104,6 +104,15 @@ public class Wmi1FirmwareListTests
         Embedded.IsConfirmed(Fw("16R5EMS1.102")).Should().BeFalse();
     }
 
+    [Fact]
+    public void One_fan_is_said_only_where_a_source_shows_it()
+    {
+        Embedded.SingleFan.Should().BeEquivalentTo(new Dictionary<string, string> { ["16R3EMS1.1"] = "GhostDeck #368" });
+        Embedded.IsSingleFan(Fw("16R3EMS1.104")).Should().BeTrue();
+        Embedded.IsSingleFan(Fw("16R5EMS1.102")).Should().BeFalse("two reports show no GPU fan speed, but no source says one fan");
+        Embedded.IsSingleFan(null).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData("\"schemaVersion\": 1", "\"schemaVersion\": 2", "schemaVersion")]
     [InlineData("[\"msi-ec 92102fc\"]", "[]", "sources")]
@@ -117,6 +126,8 @@ public class Wmi1FirmwareListTests
     [InlineData("\"silent\": \"0x1D\"", "\"silent\": \"0x8D\"", "0x8D")]
     [InlineData("\"advanced\": \"0x8D\"", "\"advanced\": \"0x00\"", "0x00")]
     [InlineData("\"confirmed\": {}", "\"confirmed\": { \"1822EMS1.1\": \"#99\" }", "confirmed")]
+    [InlineData("\"confirmed\": {}", "\"singleFan\": { \"1822EMS1.1\": \"#99\" }, \"confirmed\": {}", "singleFan")]
+    [InlineData("\"confirmed\": {}", "\"singleFan\": { \"16R5EMS1.1\": \"\" }, \"confirmed\": {}", "where it comes from")]
     public void Rejects_a_list_that_breaks_a_rule(string from, string to, string pattern) => Rejects(from, to, pattern);
 
     [Theory]

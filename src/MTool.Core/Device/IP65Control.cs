@@ -37,7 +37,17 @@ public interface IExperimentalControl
     /// <summary>True refuses every write until it is false again; nothing is written by changing it.</summary>
     bool ReadOnly { get; set; }
 
-    /// <summary>Both modes back to what they were before M-Tool's first write.</summary>
+    /// <summary>The laptop's fan curves for the curve window: read when it opens and after a write, never periodically.</summary>
+    /// <exception cref="EcAccessException">The laptop could not be read.</exception>
+    Task<FanSpeedTable> ReadFanTableAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Sets the fan speeds on the laptop's own thresholds and turns them on; the thresholds are never written.</summary>
+    Task<WriteOutcome> SetFanSpeedsAsync(FanSpeeds speeds, CancellationToken cancellationToken = default);
+
+    /// <summary>The fan speeds from before M-Tool's first write, with the fan mode on auto.</summary>
+    Task<WriteOutcome> RestoreFanSpeedsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The fan speeds and both modes back to what they were before M-Tool's first write.</summary>
     Task<WriteOutcome> RevertAsync(CancellationToken cancellationToken = default);
 }
 

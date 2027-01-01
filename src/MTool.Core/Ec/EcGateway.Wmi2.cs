@@ -11,7 +11,7 @@ namespace MTool.Core.Ec;
 /// register right before <c>Set_Data</c> that the plan and both checks share, so the self-changing low bits of 0x98
 /// are never written back stale. Every attempt plans again from a fresh read, and a write is never retried blindly.
 /// On failure the old value is written back under the same rules and every later WMI2 write of the session is
-/// refused; nothing is persisted, there is no fan table and no port.
+/// refused; nothing is persisted and there is no port. The fan speeds are in the WMI2 fan part of this class.
 /// </summary>
 public sealed partial class EcGateway
 {
@@ -46,13 +46,16 @@ public sealed partial class EcGateway
     }
 
     /// <summary>
-    /// "Back to before M-Tool": every ceiling register on its own, in ceiling order, as a real change (so after the
+    /// "Back to before M-Tool": first the fan speeds, if M-Tool ever wrote any (<see cref="FanOutcomeRegister"/>), then
+    /// every ceiling register on its own, in ceiling order, as a real change (so after the
     /// write-path test, like any other). A saved byte the rules do not allow is skipped and reported, a register that
     /// already holds it is left alone, and a failure locks the rest. The snapshot file is read on the caller's thread.
     /// </summary>
     public async Task<IReadOnlyList<Wmi2WriteOutcome>> RevertWmi2Async(CancellationToken cancellationToken = default)
     {
-        var saved = _wmi2 is { } setup ? LoadWmi2PreState(setup) : null;
+        var saved = _wmi2 is { } setup ? LoadWmi2PreState(setup, setup.PreState) : null;
+        var savedFanMode = saved?.Registers.FirstOrDefault(r => r.Register == Wmi2WriteCeiling.FanModeRegister)?.Value;
+        var fans = await RevertWmi2FansAsync(savedFanMode, cancellationToken).ConfigureAwait(false);
         var outcomes = new List<Wmi2WriteOutcome>();
         foreach (var register in Wmi2WriteCeiling.Registers)
         {
@@ -79,7 +82,7 @@ public sealed partial class EcGateway
             }
         }
 
-        return outcomes.AsReadOnly();
+        return fans is null ? outcomes.AsReadOnly() : [fans, .. outcomes];
     }
 
     private async Task<Wmi2WriteOutcome> RunWmi2Async(
@@ -154,7 +157,7 @@ public sealed partial class EcGateway
             return (Wmi2Policy(setup, preStateSaved: true, wmi2Only: false).Decide(intent), null);
         }
 
-        var problem = EnsureWmi2PreState(ec, setup);
+        var problem = EnsureWmi2PreState(ec, setup, setup.PreState, Wmi2PreStateCapture.Read);
         return (Wmi2Policy(setup, preStateSaved: problem is null, wmi2Only: true).Decide(intent), problem);
     }
 
@@ -358,7 +361,8 @@ public sealed partial class EcGateway
     /// Null when a valid snapshot for this firmware exists, taken now if there was none. A file that is
     /// unreadable or for another firmware is never replaced: it is left for a human to look at.
     /// </summary>
-    private Wmi2GatewayProblem? EnsureWmi2PreState(IEcRegisters ec, Wmi2GatewaySetup setup)
+    private Wmi2GatewayProblem? EnsureWmi2PreState(
+        IEcRegisters ec, Wmi2GatewaySetup setup, PreStateStore store, Func<IEcRegisters, FirmwareInfo, DateTimeOffset, PreMToolState> capture)
     {
         if (setup.Firmware is not { } firmware)
         {
@@ -367,14 +371,14 @@ public sealed partial class EcGateway
 
         try
         {
-            if (!setup.PreState.Exists)
+            if (!store.Exists)
             {
-                var state = Wmi2PreStateCapture.Read(ec, firmware, (setup.Now ?? (() => DateTimeOffset.Now))());
-                setup.PreState.SaveIfMissing(state);
+                var state = capture(ec, firmware, (setup.Now ?? (() => DateTimeOffset.Now))());
+                store.SaveIfMissing(state);
                 SafeLog(log => log.Info($"Pre-M-Tool WMI2 state saved ({state.Registers.Count} registers)."));
             }
 
-            return setup.PreState.Load() switch
+            return store.Load() switch
             {
                 null => Wmi2GatewayProblem.PreStateUnreadable,
                 { } saved when saved.FirmwareVersion != firmware.Version => Wmi2GatewayProblem.PreStateOtherFirmware,
@@ -388,11 +392,11 @@ public sealed partial class EcGateway
         }
     }
 
-    private PreMToolState? LoadWmi2PreState(Wmi2GatewaySetup setup)
+    private PreMToolState? LoadWmi2PreState(Wmi2GatewaySetup setup, PreStateStore store)
     {
         try
         {
-            return setup.Firmware is { } firmware && setup.PreState.Load() is { } state && state.FirmwareVersion == firmware.Version ? state : null;
+            return setup.Firmware is { } firmware && store.Load() is { } state && state.FirmwareVersion == firmware.Version ? state : null;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

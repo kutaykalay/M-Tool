@@ -62,6 +62,32 @@ public static class CurveValidator
     }
 
     /// <summary>
+    /// The rules for a curve whose thresholds are the laptop's own and stay so (experimental fan speeds, plan
+    /// asama17 §3): only what the user can change is judged. The speeds rise within 0-100 %, and the hot end is held
+    /// at the same two temperatures as on the P65, wherever this laptop's steps start. Down offsets are unknown there.
+    /// </summary>
+    /// <param name="culture">The language of the problems; the UI language when null.</param>
+    public static IReadOnlyList<string> ValidateSpeeds(FanCurve curve, CultureInfo? culture = null)
+    {
+        culture ??= CultureInfo.CurrentUICulture;
+        var points = curve.Points;
+        if (points.Count != PointCount)
+        {
+            return [CoreText.Get(nameof(CoreStrings.Curve_PointCount), culture, PointCount, points.Count)];
+        }
+
+        var errors = new List<string>();
+        for (var i = 0; i < PointCount; i++)
+        {
+            CheckSpeed(points, i, errors, culture);
+        }
+
+        CheckSpeedAt(points, EnvelopeTemperatureC, EnvelopeMinSpeedPercent, errors, culture);
+        CheckSpeedAt(points, SafetyFloorMaxLastThresholdC, SafetyFloorMinLastSpeedPercent, errors, culture);
+        return errors.AsReadOnly();
+    }
+
+    /// <summary>
     /// Whether every part of <paramref name="curves"/> is there. Curves from settings.json or a caller
     /// may have nulls the type does not show; check this before validating or comparing them.
     /// </summary>
@@ -88,12 +114,17 @@ public static class CurveValidator
             errors.Add(CoreText.Get(nameof(CoreStrings.Curve_EnvelopeFirstStep), culture, MaxFirstStepThresholdC));
         }
 
+        CheckSpeedAt(points, EnvelopeTemperatureC, EnvelopeMinSpeedPercent, errors, culture);
+    }
+
+    private static void CheckSpeedAt(IReadOnlyList<FanPoint> points, int temperatureC, int minSpeedPercent, List<string> errors, CultureInfo culture)
+    {
         // Below its first threshold the fan runs at the idle speed. A curve from settings.json may break
         // the idle-threshold rule too, so no point may be at or below this temperature; never throw.
-        var speedAtEnvelope = (points.LastOrDefault(p => p.UpThresholdC <= EnvelopeTemperatureC) ?? points[0]).SpeedPercent;
-        if (speedAtEnvelope < EnvelopeMinSpeedPercent)
+        var speed = (points.LastOrDefault(p => p.UpThresholdC <= temperatureC) ?? points[0]).SpeedPercent;
+        if (speed < minSpeedPercent)
         {
-            errors.Add(CoreText.Get(nameof(CoreStrings.Curve_EnvelopeSpeed), culture, EnvelopeTemperatureC, EnvelopeMinSpeedPercent, speedAtEnvelope));
+            errors.Add(CoreText.Get(nameof(CoreStrings.Curve_EnvelopeSpeed), culture, temperatureC, minSpeedPercent, speed));
         }
     }
 

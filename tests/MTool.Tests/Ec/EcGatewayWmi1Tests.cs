@@ -50,7 +50,7 @@ public sealed class EcGatewayWmi1Tests : IDisposable
     {
         var info = new FirmwareInfo(firmware, "");
         return new EcGateway(
-            _worker, new Wmi1GatewaySetup(info, List.GroupOf(info)!, Store), _log, EcAccessRetry.Default with { Sleep = _ => { } });
+            _worker, new Wmi1GatewaySetup(info, List.GroupOf(info)!, Store, PreStateStore.ForWmi1Fans(_folder)), _log, EcAccessRetry.Default with { Sleep = _ => { } });
     }
 
     private static Wmi1Change Mode(PerformanceMode mode) => new Wmi1Change.Performance(mode);

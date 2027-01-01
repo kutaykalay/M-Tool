@@ -69,6 +69,10 @@ public sealed class Wmi2SessionLock
 /// <param name="Firmware">The running firmware; null when unreadable, which closes every write.</param>
 /// <param name="Layout">This session's <see cref="Wmi2LayoutCheck"/> result.</param>
 /// <param name="PreState">Where the "before M-Tool" WMI2 snapshot lives (<see cref="PreStateStore.ForWmi2"/>).</param>
+/// <param name="FanPreState">
+/// Where the laptop's own fan table lives (<see cref="PreStateStore.ForWmi2Fans"/>), taken before M-Tool's first curve. A file
+/// of its own, so the snapshots of versions without fan speeds stay valid.
+/// </param>
 /// <param name="IsWmi2Only">
 /// Asked right before every write: true only when <c>MSI_ACPI</c> answers and no <c>MSI_Software</c> exists.
 /// An exception counts as false. Runs on the EC worker thread, like <paramref name="Now"/>: it must be quick.
@@ -80,6 +84,7 @@ public sealed record Wmi2GatewaySetup(
     FirmwareInfo? Firmware,
     Wmi2LayoutResult Layout,
     PreStateStore PreState,
+    PreStateStore FanPreState,
     Func<bool> IsWmi2Only,
     Wmi2SessionLock SessionLock,
     bool DryRun,
@@ -90,7 +95,7 @@ public sealed record Wmi2GatewaySetup(
 /// <see cref="Problem"/> (15c-5). A refusal names exactly one of the three, except a missing snapshot: then
 /// <see cref="Wmi2WriteBlock.NoPreState"/> comes with the <see cref="Problem"/> behind it. <see cref="WriteStatus.Applied"/>
 /// without <see cref="Write"/> means the register already held the value. <see cref="WriteStatus.FailedRecovered"/>
-/// means the old value was written back and verified; there is no fan table on this path.
+/// means the old value was written back and verified (for fan speeds: every one of them, and the fan mode).
 /// </summary>
 /// <param name="Register">The register the write is for.</param>
 /// <param name="Before">What it held right before, when it was read.</param>

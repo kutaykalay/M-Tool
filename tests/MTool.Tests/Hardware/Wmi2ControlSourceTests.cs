@@ -54,7 +54,7 @@ public sealed class Wmi2ControlSourceTests : IDisposable
         new(_ec, new Wmi2WritableRegisters(_ec, _ec), _owned, new FakeEcLock(), () => true, _log);
 
     private Wmi2ControlOptions Options(string expected = Firmware) =>
-        new(expected, List, PreStateStore.ForWmi2(_folder), () => _wmi2Only, new Wmi2SessionLock());
+        new(expected, List, PreStateStore.ForWmi2(_folder), PreStateStore.ForWmi2Fans(_folder), () => _wmi2Only, new Wmi2SessionLock());
 
     private async Task<Wmi2ControlOpening> Opening(Wmi2ControlOptions? options = null, CancellationToken cancellationToken = default)
     {

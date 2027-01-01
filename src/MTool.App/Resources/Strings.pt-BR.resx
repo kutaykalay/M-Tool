@@ -702,6 +702,63 @@
   <data name="Wmi2_OutcomeInternal" xml:space="preserve">
     <value>O M-Tool recusou esta gravação ({0}). Nada foi gravado.</value>
   </data>
+  <data name="FanSpeeds_Title" xml:space="preserve">
+    <value>M-Tool · Velocidades da ventoinha</value>
+  </data>
+  <data name="FanSpeeds_EditTip" xml:space="preserve">
+    <value>Alterar as velocidades da ventoinha em um gráfico</value>
+  </data>
+  <data name="FanSpeeds_CurveOn" xml:space="preserve">
+    <value>Curva personalizada</value>
+  </data>
+  <data name="FanSpeeds_Idle" xml:space="preserve">
+    <value>Em repouso</value>
+  </data>
+  <data name="FanSpeeds_FixedNote" xml:space="preserve">
+    <value>As temperaturas são do notebook e não mudam. Você ajusta apenas as velocidades.</value>
+  </data>
+  <data name="FanSpeeds_OneFanNote" xml:space="preserve">
+    <value>Se este notebook tiver uma só ventoinha, ela segue a mais alta das duas curvas.</value>
+  </data>
+  <data name="FanSpeeds_On" xml:space="preserve">
+    <value>As ventoinhas seguem esta curva agora.</value>
+  </data>
+  <data name="FanSpeeds_Off" xml:space="preserve">
+    <value>Agora o próprio notebook controla as ventoinhas. "Aplicar" ativa esta curva no lugar do modo automático ou silencioso.</value>
+  </data>
+  <data name="FanSpeeds_NotEditable" xml:space="preserve">
+    <value>O M-Tool não conseguiria restaurar a tabela de ventoinhas deste notebook, então as velocidades não podem ser alteradas aqui.</value>
+  </data>
+  <data name="FanSpeeds_Factory" xml:space="preserve">
+    <value>De fábrica</value>
+  </data>
+  <data name="FanSpeeds_FactoryTip" xml:space="preserve">
+    <value>Restaura as velocidades de antes da primeira curva do M-Tool e coloca o modo automático</value>
+  </data>
+  <data name="FanSpeeds_FactoryNone" xml:space="preserve">
+    <value>O M-Tool não alterou as velocidades da ventoinha neste notebook</value>
+  </data>
+  <data name="FanSpeeds_AllowedRange" xml:space="preserve">
+    <value>{0}–{1}%</value>
+  </data>
+  <data name="FanSpeeds_PointHelp" xml:space="preserve">
+    <value>Altere a velocidade com as setas para cima e para baixo, de 5 em 5 com Shift. Permitido: {0}</value>
+  </data>
+  <data name="FanSpeeds_DiscardQuestion" xml:space="preserve">
+    <value>As velocidades alteradas não foram aplicadas. Fechar mesmo assim?</value>
+  </data>
+  <data name="FanSpeeds_Busy" xml:space="preserve">
+    <value>Outra ação está em andamento ou a alteração de ajustes está desativada. Nada foi gravado; tente de novo em instantes.</value>
+  </data>
+  <data name="Wmi2_FanSpeeds" xml:space="preserve">
+    <value>Velocidades da ventoinha</value>
+  </data>
+  <data name="Wmi2_RefusedFanCurve" xml:space="preserve">
+    <value>A ventoinha giraria devagar demais com o notebook quente, ou as velocidades não aumentam. Nada foi gravado.</value>
+  </data>
+  <data name="Wmi2_RefusedFanTable" xml:space="preserve">
+    <value>O M-Tool não conseguiria restaurar a tabela de ventoinhas deste notebook, então as velocidades não mudam. Nada foi gravado.</value>
+  </data>
   <data name="Wmi2_RefusedValue" xml:space="preserve">
     <value>Este valor não é permitido neste modelo. Nada foi gravado.</value>
   </data>

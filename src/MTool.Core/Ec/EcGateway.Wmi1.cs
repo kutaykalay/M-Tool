@@ -10,7 +10,13 @@ namespace MTool.Core.Ec;
 /// <summary>Everything a WMI1 experimental gateway is built from, fixed for the session.</summary>
 /// <param name="Group">The running firmware's entry of the list (<see cref="Wmi1FirmwareList.GroupOf"/>).</param>
 /// <param name="PreState">Where the "before M-Tool" snapshot lives (<see cref="PreStateStore.ForWmi1"/>).</param>
-public sealed record Wmi1GatewaySetup(FirmwareInfo Firmware, Wmi1Group Group, PreStateStore PreState, Func<DateTimeOffset>? Now = null);
+/// <param name="FanPreState">
+/// Where the laptop's own fan table lives (<see cref="PreStateStore.ForWmi1Fans"/>), taken right before M-Tool's first curve:
+/// while there is none, M-Tool never wrote a fan speed.
+/// </param>
+/// <param name="SingleFan">The list says this laptop has one fan: its second fan table is never written.</param>
+public sealed record Wmi1GatewaySetup(
+    FirmwareInfo Firmware, Wmi1Group Group, PreStateStore PreState, PreStateStore FanPreState, Func<DateTimeOffset>? Now = null, bool SingleFan = false);
 
 /// <summary>One experimental setting on a WMI1 laptop.</summary>
 public abstract record Wmi1Change
@@ -31,12 +37,25 @@ public abstract record Wmi1Change
     {
         public override string Describe() => $"Fan mode: {ModeNames.Of(Mode)}";
     }
+
+    /// <summary>New fan speeds on the laptop's own thresholds, and the fan mode that follows them.</summary>
+    public sealed record Curve(FanSpeeds Speeds) : Wmi1Change
+    {
+        public override string Describe() => "Fan speeds";
+    }
+
+    /// <summary>The fan speeds from before M-Tool, and the auto fan mode.</summary>
+    public sealed record OwnFanSpeeds : Wmi1Change
+    {
+        public override string Describe() => "Fan speeds: the laptop's own";
+    }
 }
 
 /// <summary>
 /// The experimental write path of WMI1 laptops other than the P65 (CLAUDE.md, "Deneysel yazma"; plan asama17).
 /// Apart from the P65 path on purpose: that one's recovery writes the P65's factory fan table. One change is one
-/// <see cref="EcWorker"/> operation: the snapshot, a fresh read of both mode registers that must fit the layout,
+/// <see cref="EcWorker"/> operation: the snapshot, a fresh read of both mode registers that must fit the layout (and of
+/// both fan tables when the change writes speeds),
 /// the write-path test (once per session: a byte the laptop holds is written again), then the write and its
 /// read-back. On failure the laptop's own old value is written back and every later write of the session is
 /// refused; nothing is persisted and the raw port is never used.
@@ -64,18 +83,47 @@ public sealed partial class EcGateway
     public Task<WriteOutcome> ApplyWmi1Async(Wmi1Change change, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(change);
-        return RunWmi1Async(change.Describe(), (_, setup) => Wmi1WriteRules.Plan(change, setup.Group), cancellationToken);
+        var use = change switch
+        {
+            Wmi1Change.Curve => FanTableUse.NewCurve,
+            Wmi1Change.OwnFanSpeeds => FanTableUse.OwnSpeeds,
+            _ => FanTableUse.None,
+        };
+        return RunWmi1Async(
+            change.Describe(), use, (_, own, _, setup) => Wmi1WriteRules.Plan(change, setup.Group, setup.SingleFan, own), cancellationToken);
     }
 
     /// <summary>
-    /// "Back to before M-Tool": both modes as the snapshot holds them. A performance byte no software had set is not
+    /// "Back to before M-Tool": the laptop's own fan speeds, if M-Tool ever wrote a curve, and both modes as the snapshot
+    /// holds them (auto in place of a curve too slow when hot). A performance byte no software had set is not
     /// written back (no report shows one being written); balanced is, the mode M-Tool knows for it.
     /// </summary>
     public Task<WriteOutcome> RevertWmi1Async(CancellationToken cancellationToken = default) =>
-        RunWmi1Async("Back to before M-Tool", (saved, setup) => Wmi1WriteRules.Restore(saved, setup.Group), cancellationToken);
+        RunWmi1Async(
+            "Back to before M-Tool",
+            _wmi1 is { FanPreState.Exists: true } ? FanTableUse.OwnSpeeds : FanTableUse.None,
+            (saved, own, before, setup) => own is null
+                ? Wmi1WriteRules.Restore(saved, setup.Group)
+                : Wmi1WriteRules.RestoreWithSpeeds(saved, own, before, setup.Group, setup.SingleFan),
+            cancellationToken);
 
-    private async Task<WriteOutcome> RunWmi1Async(
-        string what, Func<IReadOnlyDictionary<byte, byte>, Wmi1GatewaySetup, IReadOnlyList<RegisterWrite>?> planner, CancellationToken cancellationToken)
+    private enum FanTableUse
+    {
+        /// <summary>Only mode registers: no fan table is read.</summary>
+        None,
+
+        /// <summary>The table there now must be one M-Tool could put back; it is saved right before the first curve.</summary>
+        NewCurve,
+
+        /// <summary>The saved table goes back; the speeds there now may be anything.</summary>
+        OwnSpeeds,
+    }
+
+    /// <summary>The plan given the snapshot, the laptop's own fan table (null without <see cref="FanTableUse"/>) and what it holds now; null when it does not have it.</summary>
+    private delegate IReadOnlyList<RegisterWrite>? Wmi1Planner(
+        IReadOnlyDictionary<byte, byte> saved, IReadOnlyDictionary<byte, byte>? ownTable, IReadOnlyDictionary<byte, byte> before, Wmi1GatewaySetup setup);
+
+    private async Task<WriteOutcome> RunWmi1Async(string what, FanTableUse fans, Wmi1Planner planner, CancellationToken cancellationToken)
     {
         if (_wmi1 is not { } setup)
         {
@@ -89,7 +137,7 @@ public sealed partial class EcGateway
 
         try
         {
-            return await _worker.RunWriteAsync(ec => Wmi1Locked(WithRetry(ec), setup, what, planner), cancellationToken).ConfigureAwait(false);
+            return await _worker.RunWriteAsync(ec => Wmi1Locked(WithRetry(ec), setup, what, fans, planner), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -99,9 +147,7 @@ public sealed partial class EcGateway
         }
     }
 
-    private WriteOutcome Wmi1Locked(
-        IEcWritableRegisters ec, Wmi1GatewaySetup setup, string what,
-        Func<IReadOnlyDictionary<byte, byte>, Wmi1GatewaySetup, IReadOnlyList<RegisterWrite>?> planner)
+    private WriteOutcome Wmi1Locked(IEcWritableRegisters ec, Wmi1GatewaySetup setup, string what, FanTableUse fans, Wmi1Planner planner)
     {
         // A change queued before another one failed must not run on the EC that just failed.
         if (Volatile.Read(ref _wmi1LockReason) is { } reason)
@@ -121,20 +167,53 @@ public sealed partial class EcGateway
             return Wmi1Reject(what, [], Say(nameof(CoreStrings.Write_Locked), Say(nameof(CoreStrings.Write_LockNoBackup))));
         }
 
-        // The second gate: the planner's bytes are checked again, whoever made them.
-        if (planner(saved, setup) is not { Count: > 0 } plan || plan.FirstOrDefault(w => !Wmi1WriteRules.IsAllowed(w, setup.Group, saved)) is not null)
+        IReadOnlyDictionary<byte, byte>? own = null;
+        if (fans != FanTableUse.None)
+        {
+            before = before.Concat(ExperimentalFanTable.Registers.Select(r => KeyValuePair.Create(r, ec.Read(r)))).ToDictionary();
+            var fits = fans == FanTableUse.OwnSpeeds
+                ? ExperimentalFanTable.CanTakeOwnSpeeds(before, setup.SingleFan)
+                : ExperimentalFanTable.IsUsable(before, setup.SingleFan);
+            own = setup.FanPreState.Exists || fans == FanTableUse.OwnSpeeds ? LoadWmi1Snapshot(setup, setup.FanPreState) : before;
+            if (own is null)
+            {
+                return Wmi1Reject(what, [], Say(nameof(CoreStrings.Write_Locked), Say(nameof(CoreStrings.Write_LockNoBackup))));
+            }
+
+            if (!fits || !ExperimentalFanTable.IsUsable(own, setup.SingleFan))
+            {
+                return Wmi1Reject(what, [], Say(nameof(CoreStrings.Write_FanTableUnusable)));
+            }
+        }
+
+        if (planner(saved, own, before, setup) is not { Count: > 0 } plan)
         {
             return Wmi1Reject(what, [], Say(nameof(CoreStrings.Write_ValueNotAllowed)));
         }
 
+        // The second gate: the planner's bytes are checked again, whoever made them.
+        if (!Wmi1WriteRules.IsAllowedPlan(plan, setup.Group, saved, own, before, setup.SingleFan))
+        {
+            var unsafeCurve = fans == FanTableUse.NewCurve
+                ? ExperimentalFanTable.Problem(ExperimentalFanTable.After(before, plan), setup.SingleFan)
+                : null;
+            return Wmi1Reject(what, plan, unsafeCurve ?? Say(nameof(CoreStrings.Write_ValueNotAllowed)));
+        }
+
         var writes = plan.Where(w => before[w.Register] != w.Value).ToArray();
+        if (writes.Length > 0 && fans == FanTableUse.NewCurve && !setup.FanPreState.Exists && !SaveOwnFanTable(ec, setup, before))
+        {
+            return Wmi1Reject(what, [], Say(nameof(CoreStrings.Write_Locked), Say(nameof(CoreStrings.Write_LockNoBackup))));
+        }
+
         return writes.Length == 0
             ? new WriteOutcome(WriteStatus.Applied, plan, Say(nameof(CoreStrings.Write_AlreadySet)).Text, IsExperimental: true)
-            : Wmi1WriteOrFail(ec, setup, what, before, writes);
+            : Wmi1WriteOrFail(ec, setup, what, before, plan, writes);
     }
 
     private WriteOutcome Wmi1WriteOrFail(
-        IEcWritableRegisters ec, Wmi1GatewaySetup setup, string what, IReadOnlyDictionary<byte, byte> before, IReadOnlyList<RegisterWrite> writes)
+        IEcWritableRegisters ec, Wmi1GatewaySetup setup, string what, IReadOnlyDictionary<byte, byte> before,
+        IReadOnlyList<RegisterWrite> plan, IReadOnlyList<RegisterWrite> writes)
     {
         SafeLog(log => log.Info($"WRITE-WMI1 {what}: {string.Join(' ', writes)} (experimental, {setup.Firmware.Version}, was {Shown(before)})"));
         try
@@ -144,7 +223,7 @@ public sealed partial class EcGateway
                 var test = Wmi1WriteRules.WritePathTest(before);
                 if (!WriteVerified(ec, test))
                 {
-                    return Wmi1Fail(ec, setup, what, before, writes, Say(nameof(CoreStrings.Write_ReadBackDiffers), test), exception: null);
+                    return Wmi1Fail(ec, setup, what, before, plan, Say(nameof(CoreStrings.Write_ReadBackDiffers), test), exception: null);
                 }
 
                 _wmi1WritePathTested = true;
@@ -152,15 +231,15 @@ public sealed partial class EcGateway
             }
 
             // Read once more at the end: MSI's software may set a value back right after the write.
-            var failed = writes.FirstOrDefault(w => !WriteVerified(ec, w)) ?? writes.FirstOrDefault(w => ec.Read(w.Register) != w.Value);
+            var failed = writes.FirstOrDefault(w => !WriteVerified(ec, w)) ?? plan.FirstOrDefault(w => ec.Read(w.Register) != w.Value);
             if (failed is not null)
             {
-                return Wmi1Fail(ec, setup, what, before, writes, Say(nameof(CoreStrings.Write_ReadBackDiffers), failed), exception: null);
+                return Wmi1Fail(ec, setup, what, before, plan, Say(nameof(CoreStrings.Write_ReadBackDiffers), failed), exception: null);
             }
         }
         catch (Exception ex)
         {
-            return Wmi1Fail(ec, setup, what, before, writes, ex.ForUserAndLog(), ex);
+            return Wmi1Fail(ec, setup, what, before, plan, ex.ForUserAndLog(), ex);
         }
 
         SafeLog(log => log.Info($"{what}: applied and verified."));
@@ -168,24 +247,46 @@ public sealed partial class EcGateway
     }
 
     /// <summary>
-    /// Locks first, then the laptop's own old values back; when a register cannot be written, the fan mode at least goes
-    /// to auto. Logs last. Only <see cref="WriteStatus.FailedRecovered"/> says the old values are back.
+    /// Locks first, then the laptop's own old values back, speeds before modes; when a register cannot be written, the
+    /// fan mode at least goes to auto, where the laptop runs the fan. Logs last. Only <see cref="WriteStatus.FailedRecovered"/> says the old values are back.
     /// </summary>
     private WriteOutcome Wmi1Fail(
         IEcWritableRegisters ec, Wmi1GatewaySetup setup, string what, IReadOnlyDictionary<byte, byte> before,
-        IReadOnlyList<RegisterWrite> writes, UserAndLogText reason, Exception? exception)
+        IReadOnlyList<RegisterWrite> plan, UserAndLogText reason, Exception? exception)
     {
         Volatile.Write(ref _wmi1LockReason, Say(nameof(CoreStrings.Write_LockAfterFailure), what, reason));
-        var results = Wmi1WriteRules.Restore(before, setup.Group).Select(w => PutBack(ec, w, before[w.Register])).ToArray();
-        var restored = results.All(r => r == PutBackResult.Old);
-        var auto = results.Contains(PutBackResult.Failed)
+        var results = PutSpeedsBack(ec, plan, before)
+            .Concat(Wmi1WriteRules.Restore(before, setup.Group).Select(w => PutBack(ec, w, before[w.Register])))
+            .ToArray();
+
+        // What was there before may be a curve cut off half-way: put back, but not left on.
+        var brokenTable = plan.Any(w => ExperimentalFanTable.IsSpeedRegister(w.Register)) && !ExperimentalFanTable.IsUsable(before, setup.SingleFan);
+        var restored = !brokenTable && results.All(r => r == PutBackResult.Old);
+        var auto = (brokenTable || results.Contains(PutBackResult.Failed))
             && PutBack(ec, new RegisterWrite(Wmi1WriteCeiling.FanModeRegister, setup.Group.FanModes[FanMode.Auto]), before: null) != PutBackResult.Failed;
         SafeLog(log => log.Error(
             $"{what}: write failed, experimental writes locked for this session. {reason.Log} Was {Shown(before)}; "
             + $"put back: {string.Join(", ", results)}{(auto ? "; auto fan mode set" : "")}.",
             exception));
         return new WriteOutcome(
-            restored ? WriteStatus.FailedRecovered : WriteStatus.FailedUnrecovered, writes, Say(nameof(CoreStrings.Write_Failed), reason).Text, IsExperimental: true);
+            restored ? WriteStatus.FailedRecovered : WriteStatus.FailedUnrecovered, plan, Say(nameof(CoreStrings.Write_Failed), reason).Text, IsExperimental: true);
+    }
+
+    /// <summary>Only the speeds the plan touched; stops at the first that fails, because auto must come soon then.</summary>
+    private List<PutBackResult> PutSpeedsBack(IEcWritableRegisters ec, IReadOnlyList<RegisterWrite> plan, IReadOnlyDictionary<byte, byte> before)
+    {
+        var results = new List<PutBackResult>();
+        foreach (var write in plan.Where(w => ExperimentalFanTable.IsSpeedRegister(w.Register)))
+        {
+            var old = before[write.Register];
+            results.Add(ExperimentalFanTable.IsSpeedByte(write.Register, old) ? PutBack(ec, new RegisterWrite(write.Register, old), old) : PutBackResult.Failed);
+            if (results[^1] == PutBackResult.Failed)
+            {
+                break;
+            }
+        }
+
+        return results;
     }
 
     private enum PutBackResult
@@ -236,19 +337,39 @@ public sealed partial class EcGateway
                 SafeLog(log => log.Info($"Pre-M-Tool WMI1 state saved ({state.Registers.Count} registers)."));
             }
 
-            if (setup.PreState.Load() is { } saved
-                && Wmi2FirmwareList.FamilyOf(saved.FirmwareVersion) == Wmi2FirmwareList.FamilyOf(setup.Firmware.Version))
-            {
-                return saved.Registers.ToDictionary(r => r.Register, r => r.Value);
-            }
-
-            SafeLog(log => log.Warn($"{setup.PreState.FilePath} is unreadable, incomplete or from another laptop; experimental writes refused."));
-            return null;
+            return LoadWmi1Snapshot(setup, setup.PreState);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             SafeLog(log => log.Error("Could not take the pre-M-Tool WMI1 state; experimental writes refused", ex));
             return null;
+        }
+    }
+
+    /// <summary>The registers of a snapshot; null (logged) when it is missing, unreadable, incomplete or from another laptop.</summary>
+    private Dictionary<byte, byte>? LoadWmi1Snapshot(Wmi1GatewaySetup setup, PreStateStore store)
+    {
+        if (store.Load() is { } saved && Wmi2FirmwareList.FamilyOf(saved.FirmwareVersion) == Wmi2FirmwareList.FamilyOf(setup.Firmware.Version))
+        {
+            return saved.Registers.ToDictionary(r => r.Register, r => r.Value);
+        }
+
+        SafeLog(log => log.Warn($"{store.FilePath} is missing, unreadable, incomplete or from another laptop; the write was refused."));
+        return null;
+    }
+
+    private bool SaveOwnFanTable(IEcRegisters ec, Wmi1GatewaySetup setup, IReadOnlyDictionary<byte, byte> before)
+    {
+        try
+        {
+            setup.FanPreState.SaveIfMissing(FanPreStateCapture.Read(ec, setup.Firmware, (setup.Now ?? (() => DateTimeOffset.Now))(), before));
+            SafeLog(log => log.Info("The laptop's own fan table saved."));
+            return true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            SafeLog(log => log.Error("Could not save the laptop's own fan table; the curve was refused", ex));
+            return false;
         }
     }
 

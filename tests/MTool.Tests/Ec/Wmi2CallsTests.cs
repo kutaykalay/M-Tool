@@ -13,11 +13,18 @@ public class Wmi2CallsTests
     private static readonly byte[] SensorRegisters = [0x68, 0x80, 0x71, 0x89, 0xC8, 0xC9, 0xCA, 0xCB];
     private static readonly byte[] StatusRegisters = [0x98, 0xD2, 0xD4, 0xD7];
 
+    private static readonly byte[] FanTableRegisters =
+    [
+        0x6A, 0x6B, 0x6C, 0x6D, 0x6E, 0x6F, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78,
+        0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x8A, 0x8B, 0x8C, 0x8D, 0x8E, 0x8F, 0x90,
+    ];
+
     public static TheoryData<string, IReadOnlyList<Wmi2Request>> Lists() => new()
     {
         { nameof(Wmi2Calls.Report), Wmi2Calls.Report },
         { nameof(Wmi2Calls.Live), Wmi2Calls.Live },
         { nameof(Wmi2Calls.Status), Wmi2Calls.Status },
+        { nameof(Wmi2Calls.FanTable), Wmi2Calls.FanTable },
         { nameof(Wmi2Calls.Allowed), Wmi2Calls.Allowed },
     };
 
@@ -59,10 +66,20 @@ public class Wmi2CallsTests
     }
 
     [Fact]
-    public void Get_data_is_never_allowed_outside_the_data_registers()
+    public void Get_data_is_never_allowed_outside_the_data_and_fan_table_registers()
     {
         Wmi2Calls.Allowed.Where(r => r.Method == Wmi2Calls.GetData).Select(r => r.Sub)
-            .Should().OnlyContain(sub => Wmi2Calls.DataRegisters.Contains(sub));
+            .Should().BeEquivalentTo(SensorRegisters.Concat(StatusRegisters).Concat(FanTableRegisters));
+    }
+
+    [Fact]
+    public void The_fan_table_is_a_list_of_its_own_that_no_poll_and_no_report_reads()
+    {
+        // CLAUDE.md, "WMI2 canlı okuma": 26 fixed addresses, never periodic (plan asama17, 17b).
+        Wmi2Calls.FanTable.Should().OnlyContain(r => r.Method == Wmi2Calls.GetData);
+        Wmi2Calls.FanTable.Select(r => r.Sub).Should().Equal(FanTableRegisters);
+        Wmi2Calls.Live.Concat(Wmi2Calls.Status).Concat(Wmi2Calls.Report).Should().NotContain(r => FanTableRegisters.Contains(r.Sub) && r.Method == Wmi2Calls.GetData);
+        Wmi2Calls.DataRegisters.Should().NotContain(r => FanTableRegisters.Contains(r));
     }
 
     [Fact]
@@ -71,6 +88,7 @@ public class Wmi2CallsTests
         Wmi2Calls.Allowed.Should().Contain(Wmi2Calls.Report)
             .And.Contain(Wmi2Calls.Live)
             .And.Contain(Wmi2Calls.Status)
+            .And.Contain(Wmi2Calls.FanTable)
             .And.OnlyHaveUniqueItems();
     }
 
@@ -107,6 +125,8 @@ public class Wmi2CallsTests
     [InlineData("Get_EC", 0, true)]
     [InlineData("Get_Data", 0x68, true)]
     [InlineData("Get_Data", 0xD7, true)]
+    [InlineData("Get_Data", 0x6A, true)]
+    [InlineData("Get_Data", 0x7A, false)] // a down threshold
     [InlineData("Get_Data", 0x00, false)]
     [InlineData("Get_Data", 0xEF, false)]
     [InlineData("Set_Data", 0x68, false)]
@@ -156,7 +176,7 @@ public class Wmi2CallsTests
     [Fact]
     public void The_lists_cannot_be_changed_by_a_caller()
     {
-        foreach (var list in new object[] { Wmi2Calls.Report, Wmi2Calls.Live, Wmi2Calls.Status, Wmi2Calls.Allowed, Wmi2Calls.DataRegisters })
+        foreach (var list in new object[] { Wmi2Calls.Report, Wmi2Calls.Live, Wmi2Calls.Status, Wmi2Calls.FanTable, Wmi2Calls.Allowed, Wmi2Calls.DataRegisters })
         {
             list.Should().NotBeAssignableTo<Array>("a caller must not be able to cast a list back and change it");
             ((System.Collections.IList)list).IsReadOnly.Should().BeTrue("a caller must not be able to add a call");

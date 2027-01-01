@@ -2,7 +2,7 @@ namespace MTool.Core.Ec;
 
 /// <summary>
 /// EC registers read through WMI2 <c>Get_Data</c>, one call per register, and only at
-/// <see cref="Wmi2Calls.DataRegisters"/>. Read-only by type: it is not an
+/// <see cref="Wmi2Calls.DataRegisters"/> and <see cref="Wmi2Calls.FanTable"/>. Read-only by type: it is not an
 /// <see cref="IEcWritableRegisters"/>, so <see cref="EcWorker"/> refuses a write through it.
 /// </summary>
 public sealed class Wmi2EcRegisters(IWmi2Methods wmi) : IEcRegisters

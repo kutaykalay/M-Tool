@@ -702,6 +702,63 @@
   <data name="Wmi2_OutcomeInternal" xml:space="preserve">
     <value>M-Tool rechazó esta escritura ({0}). No se escribió nada.</value>
   </data>
+  <data name="FanSpeeds_Title" xml:space="preserve">
+    <value>M-Tool · Velocidades del ventilador</value>
+  </data>
+  <data name="FanSpeeds_EditTip" xml:space="preserve">
+    <value>Cambiar las velocidades del ventilador en un gráfico</value>
+  </data>
+  <data name="FanSpeeds_CurveOn" xml:space="preserve">
+    <value>Curva propia</value>
+  </data>
+  <data name="FanSpeeds_Idle" xml:space="preserve">
+    <value>En reposo</value>
+  </data>
+  <data name="FanSpeeds_FixedNote" xml:space="preserve">
+    <value>Las temperaturas son del portátil y no cambian. Solo se ajustan las velocidades.</value>
+  </data>
+  <data name="FanSpeeds_OneFanNote" xml:space="preserve">
+    <value>Si este portátil tiene un solo ventilador, sigue la curva más alta de las dos.</value>
+  </data>
+  <data name="FanSpeeds_On" xml:space="preserve">
+    <value>Los ventiladores siguen ahora esta curva.</value>
+  </data>
+  <data name="FanSpeeds_Off" xml:space="preserve">
+    <value>Ahora el portátil controla los ventiladores. "Aplicar" activa esta curva en lugar del modo automático o silencioso.</value>
+  </data>
+  <data name="FanSpeeds_NotEditable" xml:space="preserve">
+    <value>M-Tool no podría restaurar la tabla de ventiladores de este portátil, así que las velocidades no se pueden cambiar aquí.</value>
+  </data>
+  <data name="FanSpeeds_Factory" xml:space="preserve">
+    <value>De fábrica</value>
+  </data>
+  <data name="FanSpeeds_FactoryTip" xml:space="preserve">
+    <value>Restaura las velocidades anteriores a la primera curva de M-Tool y pone el modo automático</value>
+  </data>
+  <data name="FanSpeeds_FactoryNone" xml:space="preserve">
+    <value>M-Tool no ha cambiado las velocidades del ventilador en este portátil</value>
+  </data>
+  <data name="FanSpeeds_AllowedRange" xml:space="preserve">
+    <value>{0}–{1} %</value>
+  </data>
+  <data name="FanSpeeds_PointHelp" xml:space="preserve">
+    <value>Cambie la velocidad con las flechas arriba y abajo, de 5 en 5 con Mayús. Permitido: {0}</value>
+  </data>
+  <data name="FanSpeeds_DiscardQuestion" xml:space="preserve">
+    <value>Las velocidades cambiadas no se han aplicado. ¿Cerrar de todos modos?</value>
+  </data>
+  <data name="FanSpeeds_Busy" xml:space="preserve">
+    <value>Hay otra acción en curso o el cambio de ajustes está desactivado. No se escribió nada; inténtelo de nuevo en un momento.</value>
+  </data>
+  <data name="Wmi2_FanSpeeds" xml:space="preserve">
+    <value>Velocidades del ventilador</value>
+  </data>
+  <data name="Wmi2_RefusedFanCurve" xml:space="preserve">
+    <value>El ventilador iría demasiado lento con el portátil caliente, o las velocidades no aumentan. No se escribió nada.</value>
+  </data>
+  <data name="Wmi2_RefusedFanTable" xml:space="preserve">
+    <value>M-Tool no podría restaurar la tabla de ventiladores de este portátil, así que las velocidades no cambian. No se escribió nada.</value>
+  </data>
   <data name="Wmi2_RefusedValue" xml:space="preserve">
     <value>Este valor no está permitido en este modelo. No se escribió nada.</value>
   </data>

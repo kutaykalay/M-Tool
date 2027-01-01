@@ -20,6 +20,18 @@ internal interface IWmi2Control : IWmi2LiveSource
 
     Task<Wmi2WriteOutcome> ApplyAsync(Wmi2Change change, CancellationToken cancellationToken);
 
-    /// <summary>"Back to before M-Tool": one outcome per ceiling register, in ceiling order.</summary>
+    /// <summary>The fan curves for the curve window: read when it opens and after a write, never by a round.</summary>
+    Task<FanSpeedTable> ReadFanTableAsync(CancellationToken cancellationToken);
+
+    /// <summary>M-Tool saved the laptop's own fan table, so it has written a curve on this laptop.</summary>
+    bool HasOwnFanTable { get; }
+
+    /// <summary>New fan speeds on the laptop's own thresholds, one outcome for the whole curve.</summary>
+    Task<Wmi2WriteOutcome> ApplyFanSpeedsAsync(FanSpeeds speeds, CancellationToken cancellationToken);
+
+    /// <summary>The fan speeds from before M-Tool, and the auto fan mode.</summary>
+    Task<Wmi2WriteOutcome> RestoreFanSpeedsAsync(CancellationToken cancellationToken);
+
+    /// <summary>"Back to before M-Tool": the fan speeds if M-Tool changed them, then one outcome per ceiling register, in ceiling order.</summary>
     Task<IReadOnlyList<Wmi2WriteOutcome>> RevertAsync(CancellationToken cancellationToken);
 }

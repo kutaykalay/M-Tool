@@ -6,13 +6,16 @@ namespace MTool.Core.Ec;
 /// <summary>
 /// Everything an experimental write on a WMI1 laptop may ever touch, fixed in code (CLAUDE.md, "Deneysel yazma";
 /// plan asama17): the performance mode and the fan mode (auto/silent). A firmware list only chooses among these
-/// bytes. The fan speeds (17b), Cooler Boost and the charge limit (17c) are not here yet. The P65's own path
+/// bytes. The fan speeds are <see cref="ExperimentalFanTable"/>'s; Cooler Boost and the charge limit (17c) are not here yet. The P65's own path
 /// (<see cref="EcWriteRules"/>) does not depend on this.
 /// </summary>
 public static class Wmi1WriteCeiling
 {
     public const byte PerformanceRegister = 0xF2;
     public const byte FanModeRegister = 0xF4;
+
+    /// <summary>Set in every fan mode byte that turns the fan table on.</summary>
+    internal const byte AdvancedBit = 0x80;
 
     public static IReadOnlyList<byte> Registers { get; } = Array.AsReadOnly<byte>([PerformanceRegister, FanModeRegister]);
 
@@ -25,13 +28,17 @@ public static class Wmi1WriteCeiling
         [PerformanceMode.Turbo] = 0xC4,
     }.ToFrozenDictionary();
 
-    /// <summary>Auto is 0x0C on the oldest group (msi-ec CONF_G1_10). Advanced is not here: it turns on a fan table.</summary>
+    /// <summary>Auto is 0x0C on the oldest group (msi-ec CONF_G1_10). Advanced is not here: it goes only with a checked fan table.</summary>
     public static bool IsFanModeByte(FanMode mode, byte value) => mode switch
     {
         FanMode.Auto => value is 0x0D or 0x0C,
         FanMode.Silent => value == 0x1D,
         _ => false,
     };
+
+    /// <summary>The byte that turns the fan table on: the laptop's auto byte with bit 7 (0x8D, or 0x8C on the oldest group).</summary>
+    public static bool IsAdvancedFanModeByte(byte value, byte autoFanMode) =>
+        IsFanModeByte(FanMode.Auto, autoFanMode) && value == (autoFanMode | AdvancedBit);
 
     public static bool IsPerformanceByte(PerformanceMode mode, byte value) =>
         PerformanceValues.TryGetValue(mode, out var allowed) && allowed == value;

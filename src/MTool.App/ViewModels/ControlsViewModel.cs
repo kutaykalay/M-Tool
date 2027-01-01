@@ -87,7 +87,11 @@ public sealed partial class ControlsViewModel : ObservableObject
 
     /// <summary>Null for a mode without a name here (MSI's basic) and before the first read.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFanCurveOn))]
     public partial FanMode? ActiveFanMode { get; private set; }
+
+    /// <summary>No fan mode button is lit then: the row says that the curve runs the fans.</summary>
+    public bool IsFanCurveOn => ActiveFanMode == FanMode.Advanced;
 
     public int ChargeLimitMin => EcWriteRules.MinChargeLimitPercent;
 
@@ -312,7 +316,22 @@ public sealed partial class ControlsViewModel : ObservableObject
     private Task SetFanModeAsync(FanMode mode) => RunAsync(PortUse.None, () => _service.SetFanModeAsync(mode));
 
     [RelayCommand(CanExecute = nameof(CanWrite))]
-    private Task RevertExperimentalAsync() => RunAsync(PortUse.None, _service.RevertExperimentalAsync);
+    private async Task RevertExperimentalAsync()
+    {
+        if (await RunAsync(PortUse.None, _service.RevertExperimentalAsync))
+        {
+            ExperimentalReverted?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>"Back to before M-Tool" ended, whatever it could write: the fan speeds may be others now.</summary>
+    internal event EventHandler? ExperimentalReverted;
+
+    /// <summary>From the curve window. False when another command was running and nothing was started; the result is in the status band.</summary>
+    internal Task<bool> SetFanSpeedsAsync(FanSpeeds speeds) => RunAsync(PortUse.None, () => _service.SetFanSpeedsAsync(speeds));
+
+    /// <inheritdoc cref="SetFanSpeedsAsync"/>
+    internal Task<bool> RestoreFanSpeedsAsync() => RunAsync(PortUse.None, _service.RestoreFanSpeedsAsync);
 
     /// <summary>Turns experimental control off or on again; nothing is written. A choice that cannot be saved holds for this session.</summary>
     [RelayCommand(CanExecute = nameof(CanSwitchExperimental))]
@@ -472,11 +491,12 @@ public sealed partial class ControlsViewModel : ObservableObject
     /// refresh after it may use the port only when the command did (<paramref name="portUse"/>):
     /// a fan or performance change must not bring on a port read the user did not ask for.
     /// </summary>
-    private async Task RunAsync(PortUse portUse, Func<Task<CommandResult>> command)
+    /// <returns>False when another command was running and this one was not started.</returns>
+    private async Task<bool> RunAsync(PortUse portUse, Func<Task<CommandResult>> command)
     {
         if (IsBusy)
         {
-            return;
+            return false;
         }
 
         IsBusy = true;
@@ -491,6 +511,7 @@ public sealed partial class ControlsViewModel : ObservableObject
         }
 
         WritePendingBacklight();
+        return true;
     }
 
     private void Show(ControlState state)

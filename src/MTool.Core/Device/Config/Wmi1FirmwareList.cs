@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using MTool.Core.Ec;
 
@@ -30,6 +31,9 @@ public sealed record Wmi1FirmwareList(
     IReadOnlyDictionary<string, string> Confirmed)
 {
     public const int SupportedSchemaVersion = 1;
+
+    /// <summary>Family → where it was seen: laptops with one fan, whose second fan table M-Tool never writes. Added by hand.</summary>
+    public IReadOnlyDictionary<string, string> SingleFan { get; init; } = FrozenDictionary<string, string>.Empty;
 
     /// <summary>The embedded <c>Devices/msi-wmi1-firmware.json</c>; outside <see cref="DeviceConfigLoader.ResourcePrefix"/> on purpose.</summary>
     public const string ResourceName = "MTool.Wmi1Firmware.json";
@@ -82,6 +86,10 @@ public sealed record Wmi1FirmwareList(
     public bool IsConfirmed(FirmwareInfo? firmware) =>
         GroupOf(firmware) is not null && Confirmed.ContainsKey(Wmi2FirmwareList.FamilyOf(firmware!.Version)!);
 
+    /// <summary>A source says this laptop has one fan.</summary>
+    public bool IsSingleFan(FirmwareInfo? firmware) =>
+        GroupOf(firmware) is not null && SingleFan.ContainsKey(Wmi2FirmwareList.FamilyOf(firmware!.Version)!);
+
     /// <summary>Returns the problems (English, for the log); empty when the list is valid.</summary>
     public static IReadOnlyList<string> Validate(Wmi1FirmwareList list, IReadOnlyList<DeviceConfig> catalog)
     {
@@ -118,6 +126,7 @@ public sealed record Wmi1FirmwareList(
     private static bool HasNullParts(Wmi1FirmwareList l) =>
         l.Sources is null || l.Sources.Any(s => s is null)
         || l.Confirmed is null || l.Confirmed.Values.Any(s => s is null)
+        || l.SingleFan is null || l.SingleFan.Values.Any(s => s is null)
         || l.Groups is null || l.Groups.Any(g =>
             g is null || g.Id is null || g.Families is null || g.Families.Any(f => f is null) || g.Performance is null || g.FanModes is null);
 
@@ -177,5 +186,9 @@ public sealed record Wmi1FirmwareList(
         Wmi2FirmwareList.CheckNotes("confirmed", list.Confirmed, errors);
         errors.AddRange(list.Confirmed.Keys.Where(f => !families.Contains(f, StringComparer.Ordinal))
             .Select(f => $"confirmed \"{ConfigText.Show(f)}\" is not in the families."));
+
+        Wmi2FirmwareList.CheckNotes("singleFan", list.SingleFan, errors);
+        errors.AddRange(list.SingleFan.Keys.Where(f => !families.Contains(f, StringComparer.Ordinal))
+            .Select(f => $"singleFan \"{ConfigText.Show(f)}\" is not in the families."));
     }
 }

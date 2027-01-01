@@ -18,7 +18,7 @@ public sealed record Wmi2Request
 
 /// <summary>
 /// Every WMI2 call M-Tool may make (CLAUDE.md, "WMI2 canlı okuma"): <c>Get_*</c> methods only, and
-/// <c>Get_Data</c> only at <see cref="DataRegisters"/>. Widening a list needs Kutay's approval.
+/// <c>Get_Data</c> only at <see cref="DataRegisters"/> and <see cref="FanTable"/>. Widening a list needs Kutay's approval.
 /// </summary>
 public static class Wmi2Calls
 {
@@ -40,6 +40,12 @@ public static class Wmi2Calls
     public static IReadOnlyList<Wmi2Request> Live { get; } = DataCalls(SensorRegisters);
 
     public static IReadOnlyList<Wmi2Request> Status { get; } = DataCalls(StatusRegisters);
+
+    /// <summary>
+    /// Both fan tables, thresholds and speeds: read only for a curve (Kutay, 2026-12-23, stage 17b), never periodically,
+    /// and not part of the report or <see cref="DataRegisters"/>.
+    /// </summary>
+    public static IReadOnlyList<Wmi2Request> FanTable { get; } = DataCalls(ExperimentalFanTable.Registers);
 
     /// <summary>
     /// The report's calls (<c>--report --wmi2</c> and the GUI paths), in order: the raw packets, then
@@ -65,10 +71,10 @@ public static class Wmi2Calls
         .. Status,
     ]);
 
-    /// <summary>Every call M-Tool may make: the report holds every list.</summary>
-    public static IReadOnlyList<Wmi2Request> Allowed { get; } = ReadOnly([.. Report.Concat(Live).Concat(Status).Distinct()]);
+    /// <summary>Every call M-Tool may make: every list above.</summary>
+    public static IReadOnlyList<Wmi2Request> Allowed { get; } = ReadOnly([.. Report.Concat(Live).Concat(Status).Concat(FanTable).Distinct()]);
 
-    /// <summary>The <c>Get_Data</c> call for a register in <see cref="DataRegisters"/>.</summary>
+    /// <summary>The <c>Get_Data</c> call for a register in <see cref="DataRegisters"/> or <see cref="FanTable"/>.</summary>
     /// <exception cref="InvalidOperationException">The register is not in the list.</exception>
     public static Wmi2Request DataRequest(byte register) => Request(GetData, register);
 

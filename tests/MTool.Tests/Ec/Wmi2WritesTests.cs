@@ -39,6 +39,11 @@ public class Wmi2WritesTests
     [InlineData(0xD2, 0xC6)]
     [InlineData(0xD4, 0x0D)]
     [InlineData(0xD4, 0x1D)]
+    [InlineData(0xD4, 0x8D)] // the fan table: only with checked speeds, which the gateway decides
+    [InlineData(0x72, 0)]
+    [InlineData(0x78, 100)]
+    [InlineData(0x8A, 0)]
+    [InlineData(0x90, 100)]
     [InlineData(0xD7, 0x8A)] // 10 %: written back only
     [InlineData(0xD7, 0xB1)] // 49 %: written back only
     [InlineData(0xD7, 0xB2)] // 50 %
@@ -52,7 +57,12 @@ public class Wmi2WritesTests
     }
 
     [Theory]
-    [InlineData(0x6A)]
+    [InlineData(0x6A)] // thresholds and down thresholds
+    [InlineData(0x71)]
+    [InlineData(0x79)]
+    [InlineData(0x82)]
+    [InlineData(0x89)]
+    [InlineData(0x91)]
     [InlineData(0xA0)]
     [InlineData(0xF2)]
     [InlineData(0xEB)] // Super Battery: deferred
@@ -70,7 +80,8 @@ public class Wmi2WritesTests
     [InlineData(0xD2, 0x00)]
     [InlineData(0xD2, 0xC5)] // MSI Center's fourth mode: read, never written
     [InlineData(0xD2, 0xC3)]
-    [InlineData(0xD4, 0x8D)] // advanced: a custom curve
+    [InlineData(0x78, 101)]
+    [InlineData(0x90, 0xFF)]
     [InlineData(0xD4, 0x9D)]
     [InlineData(0xD4, 0x00)]
     [InlineData(0xD7, 0x00)]

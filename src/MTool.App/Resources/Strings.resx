@@ -934,6 +934,80 @@
     <value>M-Tool refused this write ({0}). Nothing was written.</value>
     <comment>Result of an experimental write refused for a reason the window does not name. {0}: an internal code in English (e.g. NotWritable); leave it as is.</comment>
   </data>
+  <data name="FanSpeeds_Title" xml:space="preserve">
+    <value>M-Tool · Fan speeds</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_EditTip" xml:space="preserve">
+    <value>Change the fan speeds on a chart</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_CurveOn" xml:space="preserve">
+    <value>Custom curve</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_Idle" xml:space="preserve">
+    <value>Idle</value>
+    <comment>Fan speed window: the row of the speed below the first temperature, in place of a temperature.</comment>
+  </data>
+  <data name="FanSpeeds_FixedNote" xml:space="preserve">
+    <value>The temperatures belong to the laptop and do not change. You set only the speeds.</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_OneFanNote" xml:space="preserve">
+    <value>If this laptop has one fan, it follows the higher of the two curves.</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_On" xml:space="preserve">
+    <value>The fans follow this curve now.</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_Off" xml:space="preserve">
+    <value>The laptop runs the fans itself now. "Apply" turns this curve on in place of the auto or silent fan mode.</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_NotEditable" xml:space="preserve">
+    <value>M-Tool could not put this laptop's fan table back, so the speeds cannot be changed here.</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_Factory" xml:space="preserve">
+    <value>Factory</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_FactoryTip" xml:space="preserve">
+    <value>Puts back the speeds from before M-Tool's first curve and sets the fan mode to auto</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_FactoryNone" xml:space="preserve">
+    <value>M-Tool has not changed the fan speeds on this laptop</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_AllowedRange" xml:space="preserve">
+    <value>{0}–{1}%</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_PointHelp" xml:space="preserve">
+    <value>Change the speed with the up and down arrow keys, by 5 with Shift. Allowed: {0}</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_DiscardQuestion" xml:space="preserve">
+    <value>The changed speeds were not applied. Close anyway?</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="FanSpeeds_Busy" xml:space="preserve">
+    <value>Another action is running, or changing settings is off. Nothing was written; try again in a moment.</value>
+    <comment>Fan speed window of experimental control (one or two fans, fixed temperatures).</comment>
+  </data>
+  <data name="Wmi2_FanSpeeds" xml:space="preserve">
+    <value>Fan speeds</value>
+    <comment>Row name.</comment>
+  </data>
+  <data name="Wmi2_RefusedFanCurve" xml:space="preserve">
+    <value>The fan would run too slowly when the laptop is hot, or the speeds do not rise. Nothing was written.</value>
+  </data>
+  <data name="Wmi2_RefusedFanTable" xml:space="preserve">
+    <value>This laptop's fan table is not one M-Tool could put back, so the fan speeds stay as they are. Nothing was written.</value>
+  </data>
   <data name="Wmi2_RefusedValue" xml:space="preserve">
     <value>This value is not allowed on this model. Nothing was written.</value>
     <comment>Result of an experimental write: the value is not one this model's family allows.</comment>

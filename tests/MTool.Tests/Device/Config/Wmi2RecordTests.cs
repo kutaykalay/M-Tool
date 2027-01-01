@@ -59,6 +59,17 @@ public class Wmi2RecordTests
     }
 
     [Fact]
+    public void The_single_fan_families_are_the_ones_ghostdeck_shows()
+    {
+        List.SingleFan.Keys.Should().BeEquivalentTo(
+            "14F1EMS1.1", "14F1EMS1.2", "14J1IMS1.1", "14J1IMS1.2", "15K1IMS1.1", "15K2EMS1.1",
+            "15Q3EMS1.1", "15T1EMS1.1", "15T1EMS1.3", "16R8IMS1.1", "16R8IMS2.1");
+        List.SingleFan.Values.Should().OnlyContain(s => s.StartsWith("GhostDeck #", StringComparison.Ordinal));
+        List.IsSingleFan(new FirmwareInfo("15K1IMS1.110", "")).Should().BeTrue();
+        List.IsSingleFan(new FirmwareInfo("15M3EMS1.105", "")).Should().BeFalse();
+    }
+
+    [Fact]
     public void The_sources_name_both_projects_and_commits()
     {
         List.Sources.Should().Contain(s => s.StartsWith("msi-ec 92102fc,", StringComparison.Ordinal));

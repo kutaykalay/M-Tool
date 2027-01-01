@@ -159,9 +159,16 @@ It is on from the start, without a question. What it can change:
 - on WMI2 laptops: Cooler Boost, the performance mode (the three standard modes), the fan mode
   (**Auto** or **Silent**) and the charge limit from 50 to 100 %;
 - on WMI1 laptops: the performance mode (with **Turbo** where the laptop has it) and the fan mode
-  (**Auto**, and **Silent** where the laptop has it).
+  (**Auto**, and **Silent** where the laptop has it);
+- on both: the fan speeds. **Edit curves** next to the fan mode opens the laptop's own curve. You
+  change the seven speeds; the temperatures stay the laptop's own. A laptop known to have one fan shows
+  one curve. M-Tool refuses a curve below 50 % at 75 °C or below 80 % at 90 °C. **Factory** puts back the speeds
+  from before M-Tool's first curve and sets the fan mode to auto.
 
-It changes nothing else and never touches the fan curves. **Turn off experimental control** makes
+Where the laptop's own fan table goes over 100 % or does not look like a fan table, the speeds stay
+read-only, because M-Tool could not put such a table back.
+
+It changes nothing else. **Turn off experimental control** makes
 M-Tool read-only; it keeps that choice and writes nothing.
 
 How it writes:
@@ -352,8 +359,9 @@ and not affiliated with G-Helper.
 Every write goes through the gate in [How it works](#how-it-works). On the P65 the first start is a
 dry run that writes nothing, and if a write fails M-Tool restores the factory fan table and stops
 writing. Experimental control on other laptops writes only when you press a button and writes the
-old value back if that fails; it never touches fan curves, and nobody has tested it on those models. M-Tool is still a beta, and you use
-it at your own risk.
+old value back if that fails. Fan speeds too slow for a hot laptop are refused, and if the old ones
+cannot be put back, M-Tool tries to hand the fans back to the laptop (auto). Nobody has tested it on those models. M-Tool
+is still a beta, and you use it at your own risk.
 
 ### Does M-Tool send data anywhere?
 

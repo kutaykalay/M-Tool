@@ -9,7 +9,7 @@ namespace MTool.Core.Device;
 
 /// <summary>
 /// <see cref="IP65Control"/> for a listed WMI1 laptop that is not the P65 (CLAUDE.md, "Deneysel yazma"; plan
-/// asama17): it reads like the P65 and writes the performance and the fan mode through the experimental gateway.
+/// asama17): it reads like the P65 and writes the performance mode, the fan mode and the fan speeds through the experimental gateway.
 /// Everything else is refused here, and <see cref="ApplyDesiredAsync"/> writes nothing: on these laptops only the
 /// user's own click writes, never a start, a wake or a change of power source.
 /// </summary>
@@ -59,9 +59,18 @@ public sealed class Wmi1ExperimentalControl(
     public Task<WriteOutcome> SetFanModeAsync(FanMode mode, CancellationToken cancellationToken = default) =>
         WriteAsync(() => gateway.ApplyWmi1Async(new Wmi1Change.Fan(mode), cancellationToken));
 
+    public Task<FanSpeedTable> ReadFanTableAsync(CancellationToken cancellationToken = default) => gateway.ReadFanTableAsync(cancellationToken);
+
+    public Task<WriteOutcome> SetFanSpeedsAsync(FanSpeeds speeds, CancellationToken cancellationToken = default) =>
+        WriteAsync(() => gateway.ApplyWmi1Async(new Wmi1Change.Curve(speeds), cancellationToken));
+
+    public Task<WriteOutcome> RestoreFanSpeedsAsync(CancellationToken cancellationToken = default) =>
+        WriteAsync(() => gateway.ApplyWmi1Async(new Wmi1Change.OwnFanSpeeds(), cancellationToken));
+
     public Task<WriteOutcome> RevertAsync(CancellationToken cancellationToken = default) =>
         WriteAsync(() => gateway.RevertWmi1Async(cancellationToken));
 
+    /// <summary>Refused: a P65 profile brings its own thresholds. <see cref="SetFanSpeedsAsync"/> is this path's curve.</summary>
     public Task<WriteOutcome> ApplyFanProfileAsync(FanProfile profile, CancellationToken cancellationToken = default) => NotHere(EcMap.CpuFan.SpeedsStart);
 
     public Task<WriteOutcome> SetCoolerBoostAsync(bool on, CancellationToken cancellationToken = default) => NotHere(EcMap.CoolerBoost);

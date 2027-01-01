@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "sources": [
-    "msi-ec 92102fc, CONF_G1_0, CONF_G1_1, CONF_G1_2, CONF_G1_3, CONF_G1_4, CONF_G1_5, CONF_G1_6, CONF_G1_7, CONF_G1_8, CONF_G1_9, CONF_G1_10, CONF_G1_11, CONF_G1_13: WMI1 firmware strings and mode bytes, extracted by tools/msiec-import (GPL-2.0-or-later; facts only)"
+    "msi-ec 92102fc, CONF_G1_0, CONF_G1_1, CONF_G1_2, CONF_G1_3, CONF_G1_4, CONF_G1_5, CONF_G1_6, CONF_G1_7, CONF_G1_8, CONF_G1_9, CONF_G1_10, CONF_G1_11, CONF_G1_13: WMI1 firmware strings and mode bytes, extracted by tools/msiec-import (GPL-2.0-or-later; facts only)",
+    "GhostDeck a0bd763, laptops with one fan: each entry of singleFan names the issue that shows it (GPL-3.0; facts only)"
   ],
   "groups": [
     {
@@ -277,5 +278,8 @@
       "chargeLimit": true
     }
   ],
+  "singleFan": {
+    "16R3EMS1.1": "GhostDeck #368"
+  },
   "confirmed": {}
 }

@@ -291,6 +291,9 @@
   <data name="Write_ValueNotAllowed" xml:space="preserve">
     <value>Esta configuração não está disponível neste modelo. Nada foi gravado.</value>
   </data>
+  <data name="Write_FanTableUnusable" xml:space="preserve">
+    <value>O M-Tool não conseguiria restaurar a tabela de ventoinhas deste notebook, então as velocidades não mudam. Nada foi gravado.</value>
+  </data>
   <data name="Write_AlreadySet" xml:space="preserve">
     <value>Já está definido: nada foi gravado.</value>
   </data>

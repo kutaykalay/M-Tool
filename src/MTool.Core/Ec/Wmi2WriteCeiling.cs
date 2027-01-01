@@ -4,8 +4,9 @@ using MTool.Core.Device;
 namespace MTool.Core.Ec;
 
 /// <summary>
-/// Everything a WMI2 experimental write may ever touch, fixed in code (CLAUDE.md, "WMI2 deneysel yazma"):
-/// Cooler Boost, performance mode, fan mode (auto/silent) and charge limit. A firmware list can only
+/// Everything a WMI2 experimental write may ever touch, fixed in code (CLAUDE.md, "Deneysel yazma"):
+/// Cooler Boost, performance mode, fan mode, charge limit, and the fan speeds of
+/// <see cref="ExperimentalFanTable"/>. A firmware list can only
 /// choose, per family, the <see cref="PerformanceExceptions"/> byte of a mode instead of its standard
 /// byte; it can never add a register, a value or another meaning. Super Battery (0xEB) is deferred.
 /// </summary>
@@ -28,6 +29,7 @@ public static class Wmi2WriteCeiling
     /// </summary>
     public const int MinRestoreChargeLimitPercent = 10;
 
+    /// <summary>The single settings; the fan speeds are written only together, as a checked curve.</summary>
     public static IReadOnlyList<byte> Registers { get; } = Array.AsReadOnly<byte>(
         [CoolerBoostRegister, PerformanceRegister, FanModeRegister, ChargeLimitRegister]);
 
@@ -53,7 +55,10 @@ public static class Wmi2WriteCeiling
         [PerformanceMode.High] = 0xC0,
     }.ToFrozenDictionary();
 
-    /// <summary>Advanced (0x8D, a custom curve) is never written: there is no fan table write on WMI2.</summary>
+    /// <summary>Turns the fan table on. Not a mode of its own: written only with a checked curve (<see cref="Wmi2WriteRules.CheckFanPlan"/>).</summary>
+    public const byte AdvancedFanModeByte = 0x8D;
+
+    /// <summary>The modes a user can choose.</summary>
     public static IReadOnlyDictionary<Wmi2FanMode, byte> FanModeValues { get; } = new Dictionary<Wmi2FanMode, byte>
     {
         [Wmi2FanMode.Auto] = 0x0D,

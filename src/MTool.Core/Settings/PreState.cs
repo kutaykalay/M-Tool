@@ -48,7 +48,9 @@ public sealed class PreStateStore
 {
     private const string FileName = "pre-mtool-state.json";
     private const string Wmi1FileName = "pre-mtool-state-wmi1.json";
+    private const string Wmi1FanFileName = "pre-mtool-state-wmi1-fans.json";
     private const string Wmi2FileName = "pre-mtool-state-wmi2.json";
+    public const string Wmi2FanFileName = "pre-mtool-state-wmi2-fans.json";
 
     private readonly string _directory;
     private readonly string _fileName;
@@ -70,8 +72,14 @@ public sealed class PreStateStore
     public static PreStateStore ForWmi2(string directory) =>
         new(directory, Wmi2FileName, [.. Wmi2WriteCeiling.Registers]);
 
+    /// <summary>The store for a WMI2 laptop's own fan table, taken before M-Tool's first curve: its own file.</summary>
+    public static PreStateStore ForWmi2Fans(string directory) => new(directory, Wmi2FanFileName, FanPreStateCapture.Registers);
+
     /// <summary>The store for experimental writes on a WMI1 laptop that is not the P65: its own file.</summary>
     public static PreStateStore ForWmi1(string directory) => new(directory, Wmi1FileName, Wmi1PreStateCapture.Registers);
+
+    /// <summary>The same as <see cref="ForWmi2Fans"/>, for a WMI1 laptop that is not the P65.</summary>
+    public static PreStateStore ForWmi1Fans(string directory) => new(directory, Wmi1FanFileName, FanPreStateCapture.Registers);
 
     /// <summary>The snapshot file, for messages that name it.</summary>
     public string FilePath => Path.Combine(_directory, _fileName);

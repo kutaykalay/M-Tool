@@ -42,7 +42,7 @@ public sealed class Wmi1ExperimentalControlTests : IDisposable
     private Wmi1ExperimentalControl Control(bool readOnly = false, bool confirmed = false, FirmwareInfo? firmware = null)
     {
         firmware ??= Gf63;
-        var gateway = new EcGateway(_worker, new Wmi1GatewaySetup(firmware, List.GroupOf(firmware)!, PreStateStore.ForWmi1(_folder)), _log);
+        var gateway = new EcGateway(_worker, new Wmi1GatewaySetup(firmware, List.GroupOf(firmware)!, PreStateStore.ForWmi1(_folder), PreStateStore.ForWmi1Fans(_folder)), _log);
         return new Wmi1ExperimentalControl(_worker, gateway, Layout(firmware), firmware, DeviceMatch.None, confirmed, readOnly, _log);
     }
 
@@ -199,5 +199,95 @@ public sealed class Wmi1ExperimentalControlTests : IDisposable
 
         (kept.Performance, kept.FanMode).Should().Be(((PerformanceMode?)null, (FanMode?)null));
         warnings.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Fan_speeds_reach_the_laptop_through_the_wmi_fields_and_come_back()
+    {
+        // The real router over the real field map: a speed that has no WMI field would throw here.
+        var fields = new Dictionary<(string, int), int>();
+        foreach (var (register, field) in WmiMap.Fields)
+        {
+            fields[(field.ClassName, field.Index)] = _ec[register];
+        }
+
+        var wmi = new FieldMemory(fields);
+        using var worker = new EcWorker(RoutedEcRegisters.Create(wmi, null, Layout(Gf63).Wmi), new FakeEcLock(), TimeSpan.FromMilliseconds(50));
+        var gateway = new EcGateway(worker, new Wmi1GatewaySetup(Gf63, List.GroupOf(Gf63)!, PreStateStore.ForWmi1(_folder), PreStateStore.ForWmi1Fans(_folder)), _log);
+        var control = new Wmi1ExperimentalControl(worker, gateway, Layout(Gf63), Gf63, DeviceMatch.None, confirmed: false, readOnly: false, _log);
+        var before = await control.ReadControlStateAsync(PortUse.None);
+
+        (await control.SetFanSpeedsAsync(new FanSpeeds([0, 30, 50, 60, 70, 80, 100], [10, 30, 50, 60, 70, 80, 90]))).Status.Should().Be(WriteStatus.Applied);
+        var curve = await control.ReadControlStateAsync(PortUse.None);
+        (await control.RestoreFanSpeedsAsync()).Status.Should().Be(WriteStatus.Applied);
+        var after = await control.ReadControlStateAsync(PortUse.None);
+
+        curve.FanCurves.Cpu.Points.Select(p => p.SpeedPercent).Should().Equal(0, 30, 50, 60, 70, 80, 100);
+        curve.FanCurves.Cpu.Points.Select(p => p.UpThresholdC).Should().Equal(before.FanCurves.Cpu.Points.Select(p => p.UpThresholdC));
+        curve.FanMode.Should().Be(FanMode.Advanced);
+        after.FanCurves.Should().Be(before.FanCurves);
+        after.FanMode.Should().Be(FanMode.Auto);
+    }
+
+    [Fact]
+    public async Task The_curve_window_applies_and_goes_back_through_the_main_windows_commands()
+    {
+        // The made-up memory holds the P65's own table: a fan table like any other here.
+        var control = Control();
+        var (controls, _) = ViewModel(control);
+        await controls.RefreshAsync(PortUse.None);
+        using var editor = new FanSpeedEditorViewModel(new Wmi1FanSpeedSource(controls, _status, control), new FakeConfirm());
+        await editor.LoadAsync();
+        editor.MovePoint(CurveFan.Cpu, 6, 100);
+
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        (_ec[0x78], _ec[0xF4], controls.IsFanCurveOn).Should().Be((100, 0x8D, true));
+        (editor.StateText, editor.MessageKind).Should().Be((Strings.FanSpeeds_On, MessageKind.Info));
+        editor.Message.Should().Be(_status.Message);
+
+        // The main window's way back, with the curve window open: it shows what the laptop holds now.
+        await controls.RevertExperimentalCommand.ExecuteAsync(null);
+        SpinWait.SpinUntil(() => editor.Rows[6].Speed == "80", TimeSpan.FromSeconds(5)).Should().BeTrue();
+        SpinWait.SpinUntil(() => !editor.IsBusy, TimeSpan.FromSeconds(5)).Should().BeTrue();
+        editor.MovePoint(CurveFan.Cpu, 6, 100);
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        await editor.RestoreCommand.ExecuteAsync(null);
+
+        (_ec[0x78], _ec[0xF4], controls.ActiveFanMode).Should().Be((80, 0x0D, FanMode.Auto));
+        _ec.Writes.Should().OnlyContain(w => w.Register == 0xF2 || w.Register == 0xF4 || ExperimentalFanTable.IsSpeedRegister(w.Register));
+    }
+
+    [Fact]
+    public async Task Turned_off_control_can_look_at_the_curve_but_not_write_it()
+    {
+        var control = Control(readOnly: true);
+        var (controls, _) = ViewModel(control);
+        await controls.RefreshAsync(PortUse.None);
+        using var editor = new FanSpeedEditorViewModel(new Wmi1FanSpeedSource(controls, _status, control), new FakeConfirm());
+
+        await editor.LoadAsync();
+
+        editor.HasTable.Should().BeTrue();
+        editor.ApplyCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Read_only_refuses_the_fan_speeds()
+    {
+        var control = Control(readOnly: true);
+
+        (await control.SetFanSpeedsAsync(new FanSpeeds([0, 30, 50, 60, 70, 80, 100], [0, 30, 50, 60, 70, 80, 100]))).Status.Should().Be(WriteStatus.Rejected);
+        (await control.RestoreFanSpeedsAsync()).Status.Should().Be(WriteStatus.Rejected);
+
+        _ec.Writes.Should().BeEmpty();
+    }
+
+    private sealed class FieldMemory(Dictionary<(string Class, int Index), int> fields) : IWmiFields
+    {
+        public IReadOnlyList<int> Read(string className, IReadOnlyList<int> indexes) => [.. indexes.Select(i => fields[(className, i)])];
+
+        public void Write(string className, int index, byte value) => fields[(className, index)] = value;
     }
 }

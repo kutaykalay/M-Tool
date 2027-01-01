@@ -20,7 +20,7 @@ public sealed record Wmi2WriteRequest
 }
 
 /// <summary>
-/// The type gate of WMI2 writes (CLAUDE.md, "WMI2 deneysel yazma"): a request only for a ceiling register
+/// The type gate of WMI2 writes (CLAUDE.md, "Deneysel yazma"): a request only for a ceiling register
 /// and a byte the ceiling has for it, with no firmware list and no current value involved. It is the last
 /// line, not the rules: <see cref="Wmi2WriteRules.Check"/> decides first and lets through less than this.
 /// </summary>
@@ -34,16 +34,16 @@ public static class Wmi2Writes
 
     /// <summary>
     /// True for a byte the ceiling has for the register, whatever the family: any Cooler Boost byte (the rules
-    /// keep its other bits), a standard or exception performance byte, auto or silent, a 10-100 % charge limit
-    /// (under 50 % only as a write back, which the rules decide).
+    /// keep its other bits), a standard or exception performance byte, auto, silent or the fan table (only with a
+    /// checked curve), a 10-100 % charge limit (under 50 % only as a write back), a fan speed of 0-100 %. The rules decide the rest.
     /// </summary>
     public static bool IsWithinCeiling(byte register, byte value) => register switch
     {
         Wmi2WriteCeiling.CoolerBoostRegister => true,
         Wmi2WriteCeiling.PerformanceRegister => Wmi2WriteCeiling.StandardPerformance.Values.Contains(value)
             || Wmi2WriteCeiling.PerformanceExceptions.Values.Contains(value),
-        Wmi2WriteCeiling.FanModeRegister => Wmi2WriteCeiling.FanModeValues.Values.Contains(value),
+        Wmi2WriteCeiling.FanModeRegister => Wmi2WriteCeiling.FanModeValues.Values.Contains(value) || value == Wmi2WriteCeiling.AdvancedFanModeByte,
         Wmi2WriteCeiling.ChargeLimitRegister => Wmi2WriteCeiling.IsRestorableChargeLimitByte(value),
-        _ => false,
+        _ => ExperimentalFanTable.IsSpeedByte(register, value),
     };
 }

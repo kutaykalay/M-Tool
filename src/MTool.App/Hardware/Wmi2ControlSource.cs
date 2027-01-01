@@ -15,7 +15,7 @@ namespace MTool.App.Hardware;
 /// settings.json does not apply here. Every write is still a click, checked, snapshotted first and read back.
 /// </remarks>
 internal sealed record Wmi2ControlOptions(
-    string Firmware, Wmi2FirmwareList List, PreStateStore PreState, Func<bool> IsWmi2Only, Wmi2SessionLock SessionLock);
+    string Firmware, Wmi2FirmwareList List, PreStateStore PreState, PreStateStore FanPreState, Func<bool> IsWmi2Only, Wmi2SessionLock SessionLock);
 
 /// <summary>Why experimental control was not opened; the window stays read-only and says so (15c-5).</summary>
 internal enum Wmi2ControlUnavailable
@@ -57,8 +57,10 @@ internal sealed class Wmi2ControlSource : IWmi2Control
 {
     private readonly Wmi2LiveSource _live;
 
-    private Wmi2ControlSource(Wmi2LiveSource live, EcGateway gateway, Wmi2LayoutResult layout) =>
-        (_live, Gateway, Layout) = (live, gateway, layout);
+    private readonly PreStateStore _fanPreState;
+
+    private Wmi2ControlSource(Wmi2LiveSource live, EcGateway gateway, Wmi2LayoutResult layout, PreStateStore fanPreState) =>
+        (_live, Gateway, Layout, _fanPreState) = (live, gateway, layout, fanPreState);
 
     /// <summary>The only writer: <see cref="EcGateway.ApplyWmi2Async"/> and its siblings.</summary>
     public EcGateway Gateway { get; }
@@ -71,7 +73,7 @@ internal sealed class Wmi2ControlSource : IWmi2Control
     {
         // Everything that may throw comes first: from OpenForControl on, CreateAsync owns the open session.
         var options = new Wmi2ControlOptions(
-            firmware, list, PreStateStore.ForWmi2(dataDirectory), () => IsWmi2Only(WmiProbe.Detect), sessionLock);
+            firmware, list, PreStateStore.ForWmi2(dataDirectory), PreStateStore.ForWmi2Fans(dataDirectory), () => IsWmi2Only(WmiProbe.Detect), sessionLock);
         return Wmi2LiveSource.OpenForControl(accessGate, log) is { } live
             ? await CreateAsync(live, options, log, cancellationToken).ConfigureAwait(false)
             : Wmi2ControlOpening.NotOpened(Wmi2ControlUnavailable.NotWmi2);
@@ -118,6 +120,15 @@ internal sealed class Wmi2ControlSource : IWmi2Control
     public Task<Wmi2WriteOutcome> ApplyAsync(Wmi2Change change, CancellationToken cancellationToken) =>
         Gateway.ApplyWmi2Async(change, cancellationToken);
 
+    public Task<FanSpeedTable> ReadFanTableAsync(CancellationToken cancellationToken) => Gateway.ReadFanTableAsync(cancellationToken);
+
+    public bool HasOwnFanTable => _fanPreState.Exists;
+
+    public Task<Wmi2WriteOutcome> ApplyFanSpeedsAsync(FanSpeeds speeds, CancellationToken cancellationToken) =>
+        Gateway.ApplyWmi2FanSpeedsAsync(speeds, cancellationToken);
+
+    public Task<Wmi2WriteOutcome> RestoreFanSpeedsAsync(CancellationToken cancellationToken) => Gateway.RestoreWmi2FanSpeedsAsync(cancellationToken);
+
     public Task<IReadOnlyList<Wmi2WriteOutcome>> RevertAsync(CancellationToken cancellationToken) => Gateway.RevertWmi2Async(cancellationToken);
 
     /// <summary>Waits for a running read or write to finish (at most the call timeout), then closes the session.</summary>
@@ -141,9 +152,10 @@ internal sealed class Wmi2ControlSource : IWmi2Control
             log.Warn($"WMI2 layout does not fit ({layout}); every WMI2 write is off for this session.");
         }
 
-        var setup = new Wmi2GatewaySetup(options.List, firmware, layout, options.PreState, options.IsWmi2Only, options.SessionLock, DryRun: false);
+        var setup = new Wmi2GatewaySetup(
+            options.List, firmware, layout, options.PreState, options.FanPreState, options.IsWmi2Only, options.SessionLock, DryRun: false);
         log.Info($"WMI2 experimental control open for {firmware.Version} (layout {layout}).");
-        return Wmi2ControlOpening.Opened(new Wmi2ControlSource(live, new EcGateway(live.Worker, setup, log), layout));
+        return Wmi2ControlOpening.Opened(new Wmi2ControlSource(live, new EcGateway(live.Worker, setup, log), layout, options.FanPreState));
     }
 
     private static Wmi2ControlUnavailable? Unavailable(string? version, Wmi2ControlOptions options) =>

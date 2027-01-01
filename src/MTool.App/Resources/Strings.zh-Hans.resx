@@ -702,6 +702,63 @@
   <data name="Wmi2_OutcomeInternal" xml:space="preserve">
     <value>M-Tool 拒绝了这次写入（{0}）。未写入任何内容。</value>
   </data>
+  <data name="FanSpeeds_Title" xml:space="preserve">
+    <value>M-Tool · 风扇转速</value>
+  </data>
+  <data name="FanSpeeds_EditTip" xml:space="preserve">
+    <value>在图表上更改风扇转速</value>
+  </data>
+  <data name="FanSpeeds_CurveOn" xml:space="preserve">
+    <value>自定义曲线</value>
+  </data>
+  <data name="FanSpeeds_Idle" xml:space="preserve">
+    <value>空闲</value>
+  </data>
+  <data name="FanSpeeds_FixedNote" xml:space="preserve">
+    <value>温度由笔记本电脑决定，不会改变。您只能设置转速。</value>
+  </data>
+  <data name="FanSpeeds_OneFanNote" xml:space="preserve">
+    <value>如果这台笔记本电脑只有一个风扇，它会按两条曲线中较高的一条运行。</value>
+  </data>
+  <data name="FanSpeeds_On" xml:space="preserve">
+    <value>风扇目前按此曲线运行。</value>
+  </data>
+  <data name="FanSpeeds_Off" xml:space="preserve">
+    <value>目前由笔记本电脑自行控制风扇。点击“应用”后，将启用此曲线，取代自动或静音风扇模式。</value>
+  </data>
+  <data name="FanSpeeds_NotEditable" xml:space="preserve">
+    <value>M-Tool 无法恢复这台笔记本电脑的风扇表，因此无法在此更改转速。</value>
+  </data>
+  <data name="FanSpeeds_Factory" xml:space="preserve">
+    <value>出厂设置</value>
+  </data>
+  <data name="FanSpeeds_FactoryTip" xml:space="preserve">
+    <value>恢复 M-Tool 首次设置曲线之前的转速，并将风扇模式设为自动</value>
+  </data>
+  <data name="FanSpeeds_FactoryNone" xml:space="preserve">
+    <value>M-Tool 尚未更改这台笔记本电脑的风扇转速</value>
+  </data>
+  <data name="FanSpeeds_AllowedRange" xml:space="preserve">
+    <value>{0}–{1}%</value>
+  </data>
+  <data name="FanSpeeds_PointHelp" xml:space="preserve">
+    <value>用上下方向键更改转速，按住 Shift 每次 5。允许范围：{0}</value>
+  </data>
+  <data name="FanSpeeds_DiscardQuestion" xml:space="preserve">
+    <value>更改的转速尚未应用。仍要关闭吗？</value>
+  </data>
+  <data name="FanSpeeds_Busy" xml:space="preserve">
+    <value>另一项操作正在进行，或更改设置已关闭。未写入任何内容；请稍后重试。</value>
+  </data>
+  <data name="Wmi2_FanSpeeds" xml:space="preserve">
+    <value>风扇转速</value>
+  </data>
+  <data name="Wmi2_RefusedFanCurve" xml:space="preserve">
+    <value>笔记本电脑发热时风扇会转得太慢，或者转速没有依次升高。未写入任何内容。</value>
+  </data>
+  <data name="Wmi2_RefusedFanTable" xml:space="preserve">
+    <value>M-Tool 无法恢复这台笔记本电脑的风扇表，因此风扇转速保持不变。未写入任何内容。</value>
+  </data>
   <data name="Wmi2_RefusedValue" xml:space="preserve">
     <value>此型号不允许这个值。未写入任何内容。</value>
   </data>

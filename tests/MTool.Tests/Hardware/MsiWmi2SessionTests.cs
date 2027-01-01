@@ -175,7 +175,7 @@ public class MsiWmi2SessionTests
     [Theory]
     [InlineData((byte)0x6A, (byte)1)]
     [InlineData((byte)0xEB, (byte)0x0F)]
-    [InlineData((byte)0xD4, (byte)0x8D)]
+    [InlineData((byte)0xD4, (byte)0x9D)] // MSI Center's advanced variant: read, never written
     public void A_request_outside_the_ceiling_is_refused_before_any_call(byte register, byte value)
     {
         var sent = new List<byte[]>();

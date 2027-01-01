@@ -377,6 +377,7 @@ static class Output
             ["exact"] = Array(exact),
             ["families"] = Array(families),
             ["addedFamilies"] = existing["addedFamilies"]?.DeepClone() ?? new JsonObject(),
+            ["singleFan"] = existing["singleFan"]?.DeepClone() ?? new JsonObject(),
             ["familyOverrides"] = existing["familyOverrides"]?.DeepClone() ?? new JsonObject(),
             ["confirmed"] = existing["confirmed"]?.DeepClone() ?? new JsonObject(),
         };
@@ -391,6 +392,7 @@ static class Output
             ["schemaVersion"] = Wmi1FirmwareList.SupportedSchemaVersion,
             ["sources"] = Sources(existing, commit, groups.Select(g => g.Id), "WMI1 firmware strings and mode bytes"),
             ["groups"] = new JsonArray([.. groups.Select(Group)]),
+            ["singleFan"] = existing["singleFan"]?.DeepClone() ?? new JsonObject(),
             ["confirmed"] = existing["confirmed"]?.DeepClone() ?? new JsonObject(),
         };
         return root.ToJsonString(Indented) + "\n";

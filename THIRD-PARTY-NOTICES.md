@@ -71,7 +71,8 @@ firmware strings and WMI1 mode bytes were extracted by a script (`tools/msiec-im
   firmware list that differ from msi-ec (eco `0xC6` on `15M1IMS2`, high `0xC0` on `14D3EMS1`),
   from its records of what MSI's own software writes. At commit
   `ab8a8507ef3936e0b52f218ab1ec4c902a07b2c1`: 20 WMI2 firmware families of models it tested that
-  msi-ec does not list.
+  msi-ec does not list. At commit `a0bd763009003336b285b9f1bf3234fdbcbe62c4`: which of the listed
+  families have one fan, and that this fan follows the higher of the two fan tables.
 
 The P65 Creator 9SE record was measured on that laptop; the references only confirmed it. Each
 record lists its own sources in its `sources` field.

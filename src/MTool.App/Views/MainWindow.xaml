@@ -121,7 +121,20 @@
 
             <!-- Fan mode: experimental control only; the P65's fan mode follows the profile. -->
             <StackPanel Visibility="{Binding Controls.ShowFanModes, Converter={StaticResource BoolToVisible}}">
-                <TextBlock Style="{StaticResource Section}" Margin="2,12,0,6" Text="{x:Static res:Strings.Main_SectionFanMode}" />
+                <DockPanel Margin="0,12,0,10">
+                    <TextBlock Style="{StaticResource Section}" Margin="2,0,0,0" VerticalAlignment="Center" Text="{x:Static res:Strings.Main_SectionFanMode}" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Pill}" Margin="10,-4,0,-4" VerticalAlignment="Center"
+                            Click="OnEditFanSpeedsClick" ToolTip="{x:Static res:Strings.FanSpeeds_EditTip}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center"
+                                       Margin="0,0,5,0" Text="&#xE70F;" />
+                            <TextBlock VerticalAlignment="Center" Text="{x:Static res:Strings.Main_EditCurves}" />
+                        </StackPanel>
+                    </Button>
+                    <!-- With a curve on, none of the buttons below is lit: this says why. -->
+                    <TextBlock Style="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Text="{x:Static res:Strings.FanSpeeds_CurveOn}" Visibility="{Binding Controls.IsFanCurveOn, Converter={StaticResource BoolToVisible}}" />
+                </DockPanel>
                 <ItemsControl ItemsSource="{Binding Controls.FanModeOptions}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>

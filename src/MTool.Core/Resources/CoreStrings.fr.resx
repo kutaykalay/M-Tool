@@ -291,6 +291,9 @@
   <data name="Write_ValueNotAllowed" xml:space="preserve">
     <value>Ce réglage n'est pas disponible sur ce modèle. Rien n'a été écrit.</value>
   </data>
+  <data name="Write_FanTableUnusable" xml:space="preserve">
+    <value>M-Tool ne pourrait pas restaurer la table des ventilateurs de cet ordinateur portable, donc les vitesses restent inchangées. Rien n'a été écrit.</value>
+  </data>
   <data name="Write_AlreadySet" xml:space="preserve">
     <value>Déjà réglé : rien n'a été écrit.</value>
   </data>

@@ -15,7 +15,7 @@ public enum Wmi2Rejection
     /// <summary>The value is not one the ceiling and the firmware's family allow.</summary>
     ValueNotAllowed,
 
-    /// <summary>The advanced fan mode turns on a curve M-Tool cannot read on WMI2.</summary>
+    /// <summary>The advanced fan mode turns on the fan table: it goes only with checked speeds, never alone.</summary>
     AdvancedFanMode,
 
     /// <summary>A Cooler Boost byte that changes more than bit 7.</summary>
@@ -29,6 +29,12 @@ public enum Wmi2Rejection
 
     /// <summary>A write-path test that is not the current performance byte written again (K5).</summary>
     NotAWritePathTest,
+
+    /// <summary>The curve would run the fan too slowly when hot, or its speeds do not rise (<c>CurveValidator.ValidateSpeeds</c>).</summary>
+    UnsafeFanCurve,
+
+    /// <summary>The laptop's own fan table is not one M-Tool could put back (<see cref="ExperimentalFanTable.IsUsable"/>).</summary>
+    FanTableUnusable,
 }
 
 /// <summary>A planned write, or why there is none; never both, never neither.</summary>
@@ -66,6 +72,7 @@ public static class Wmi2WriteRules
     {
         Wmi2WriteCeiling.CoolerBoostRegister => Wmi2WriteCeiling.CoolerBoostMask,
         Wmi2WriteCeiling.PerformanceRegister or Wmi2WriteCeiling.FanModeRegister or Wmi2WriteCeiling.ChargeLimitRegister => WholeByte,
+        _ when ExperimentalFanTable.IsSpeedRegister(register) => WholeByte,
         _ => throw new ArgumentOutOfRangeException(nameof(register), register, "Not a WMI2 ceiling register."),
     };
 
@@ -150,6 +157,35 @@ public static class Wmi2WriteRules
         }
 
         return write.Register == Wmi2WriteCeiling.PerformanceRegister && write.Value == current ? null : Wmi2Rejection.NotAWritePathTest;
+    }
+
+    /// <summary>
+    /// Null when every write of a curve may go to the EC: the laptop's fans' speeds, which must leave a safe table or be
+    /// the laptop's own saved ones, and a fan mode the ceiling has. Only a safe table may be turned on. The caller has checked the firmware and the layout.
+    /// </summary>
+    /// <param name="saved">The laptop's own table.</param>
+    /// <param name="before">Both tables and the fan mode, read right before.</param>
+    public static Wmi2Rejection? CheckFanPlan(
+        IReadOnlyList<RegisterWrite> plan, IReadOnlyDictionary<byte, byte> saved, IReadOnlyDictionary<byte, byte> before, bool singleFan)
+    {
+        var speeds = plan.Where(w => w.Register != Wmi2WriteCeiling.FanModeRegister).ToArray();
+        if (speeds.Any(w => !ExperimentalFanTable.IsSpeedRegister(w.Register)))
+        {
+            return Wmi2Rejection.NotWritable;
+        }
+
+        if (plan.Any(w => !Wmi2Writes.IsWithinCeiling(w.Register, w.Value)))
+        {
+            return Wmi2Rejection.ValueNotAllowed;
+        }
+
+        var turnsTableOn = plan.Any(w => w is { Register: Wmi2WriteCeiling.FanModeRegister, Value: Wmi2WriteCeiling.AdvancedFanModeByte });
+        return ExperimentalFanTable.Judge(speeds, saved, before, singleFan) switch
+        {
+            FanSpeedVerdict.Safe => null,
+            FanSpeedVerdict.Own when !turnsTableOn => null,
+            _ => Wmi2Rejection.UnsafeFanCurve,
+        };
     }
 
     private static Wmi2Rejection? CheckRules(RegisterWrite write, byte current, Wmi2FirmwareList list, FirmwareInfo? firmware, bool restore)

@@ -121,10 +121,18 @@ public sealed class ProfileService
     /// <summary>Experimental control's own fan mode button; never part of the desired state, which nothing reapplies there.</summary>
     public Task<CommandResult> SetFanModeAsync(FanMode mode) => RunAsync(() => _control.SetFanModeAsync(mode), update: null);
 
-    /// <summary>Experimental control only: both modes back to before M-Tool.</summary>
-    public Task<CommandResult> RevertExperimentalAsync() => RunAsync(
+    /// <summary>Experimental control only: the fan speeds, if M-Tool changed them, and both modes back to before M-Tool.</summary>
+    public Task<CommandResult> RevertExperimentalAsync() => RunExperimentalAsync(c => c.RevertAsync());
+
+    /// <summary>Experimental control only; never part of the desired state, so nothing reapplies it.</summary>
+    public Task<CommandResult> SetFanSpeedsAsync(FanSpeeds speeds) => RunExperimentalAsync(c => c.SetFanSpeedsAsync(speeds));
+
+    /// <summary>Experimental control only: the speeds from before M-Tool, and the auto fan mode.</summary>
+    public Task<CommandResult> RestoreFanSpeedsAsync() => RunExperimentalAsync(c => c.RestoreFanSpeedsAsync());
+
+    private Task<CommandResult> RunExperimentalAsync(Func<IExperimentalControl, Task<WriteOutcome>> write) => RunAsync(
         () => _control is IExperimentalControl experimental
-            ? experimental.RevertAsync()
+            ? write(experimental)
             : Task.FromResult(RejectedOutcome(Text(nameof(CoreStrings.Rule_NotWritable), Wmi1WriteCeiling.PerformanceRegister))),
         update: null);
 

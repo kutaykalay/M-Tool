@@ -702,6 +702,63 @@
   <data name="Wmi2_OutcomeInternal" xml:space="preserve">
     <value>M-Tool hat dieses Schreiben abgelehnt ({0}). Es wurde nichts geschrieben.</value>
   </data>
+  <data name="FanSpeeds_Title" xml:space="preserve">
+    <value>M-Tool · Lüfterdrehzahlen</value>
+  </data>
+  <data name="FanSpeeds_EditTip" xml:space="preserve">
+    <value>Lüfterdrehzahlen im Diagramm ändern</value>
+  </data>
+  <data name="FanSpeeds_CurveOn" xml:space="preserve">
+    <value>Eigene Kurve</value>
+  </data>
+  <data name="FanSpeeds_Idle" xml:space="preserve">
+    <value>Leerlauf</value>
+  </data>
+  <data name="FanSpeeds_FixedNote" xml:space="preserve">
+    <value>Die Temperaturen gehören zum Laptop und ändern sich nicht. Sie stellen nur die Drehzahlen ein.</value>
+  </data>
+  <data name="FanSpeeds_OneFanNote" xml:space="preserve">
+    <value>Wenn dieser Laptop nur einen Lüfter hat, folgt er der höheren der beiden Kurven.</value>
+  </data>
+  <data name="FanSpeeds_On" xml:space="preserve">
+    <value>Die Lüfter folgen jetzt dieser Kurve.</value>
+  </data>
+  <data name="FanSpeeds_Off" xml:space="preserve">
+    <value>Der Laptop steuert die Lüfter derzeit selbst. „Anwenden“ schaltet diese Kurve anstelle des automatischen oder leisen Lüftermodus ein.</value>
+  </data>
+  <data name="FanSpeeds_NotEditable" xml:space="preserve">
+    <value>M-Tool könnte die Lüftertabelle dieses Laptops nicht wiederherstellen, daher lassen sich die Drehzahlen hier nicht ändern.</value>
+  </data>
+  <data name="FanSpeeds_Factory" xml:space="preserve">
+    <value>Werkseinstellung</value>
+  </data>
+  <data name="FanSpeeds_FactoryTip" xml:space="preserve">
+    <value>Stellt die Drehzahlen von vor der ersten M-Tool-Kurve wieder her und setzt den Lüftermodus auf Automatik</value>
+  </data>
+  <data name="FanSpeeds_FactoryNone" xml:space="preserve">
+    <value>M-Tool hat die Lüfterdrehzahlen dieses Laptops nicht geändert</value>
+  </data>
+  <data name="FanSpeeds_AllowedRange" xml:space="preserve">
+    <value>{0}–{1} %</value>
+  </data>
+  <data name="FanSpeeds_PointHelp" xml:space="preserve">
+    <value>Drehzahl mit den Pfeiltasten nach oben und unten ändern, mit Umschalt in 5er-Schritten. Erlaubt: {0}</value>
+  </data>
+  <data name="FanSpeeds_DiscardQuestion" xml:space="preserve">
+    <value>Die geänderten Drehzahlen wurden nicht angewendet. Trotzdem schließen?</value>
+  </data>
+  <data name="FanSpeeds_Busy" xml:space="preserve">
+    <value>Eine andere Aktion läuft, oder das Ändern von Einstellungen ist aus. Es wurde nichts geschrieben; versuchen Sie es gleich noch einmal.</value>
+  </data>
+  <data name="Wmi2_FanSpeeds" xml:space="preserve">
+    <value>Lüfterdrehzahlen</value>
+  </data>
+  <data name="Wmi2_RefusedFanCurve" xml:space="preserve">
+    <value>Der Lüfter würde bei Hitze zu langsam laufen, oder die Drehzahlen steigen nicht an. Es wurde nichts geschrieben.</value>
+  </data>
+  <data name="Wmi2_RefusedFanTable" xml:space="preserve">
+    <value>Die Lüftertabelle dieses Laptops könnte M-Tool nicht wiederherstellen, daher bleiben die Lüfterdrehzahlen unverändert. Es wurde nichts geschrieben.</value>
+  </data>
   <data name="Wmi2_RefusedValue" xml:space="preserve">
     <value>Dieser Wert ist auf diesem Modell nicht erlaubt. Es wurde nichts geschrieben.</value>
   </data>

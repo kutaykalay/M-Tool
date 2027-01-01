@@ -74,6 +74,15 @@ public class Wmi2OutcomeTextTests
     }
 
     [Fact]
+    public void A_problem_with_the_saved_fan_table_names_its_own_file()
+    {
+        var text = Of(new Wmi2WriteOutcome(
+            WriteStatus.Rejected, EcGateway.FanOutcomeRegister, Block: Wmi2WriteBlock.NoPreState, Problem: Wmi2GatewayProblem.PreStateUnreadable));
+
+        text.Should().Contain(@"C:\M-Tool\pre-mtool-state-wmi2-fans.json");
+    }
+
+    [Fact]
     public void A_missing_snapshot_without_a_problem_says_nothing_is_saved()
     {
         Of(new Wmi2WriteOutcome(WriteStatus.Rejected, 0xD2, Block: Wmi2WriteBlock.NoPreState)).Should().Be(Strings.Wmi2_RefusedNoPreState);
@@ -89,6 +98,8 @@ public class Wmi2OutcomeTextTests
         { Wmi2Rejection.AdvancedFanMode, null },
         { Wmi2Rejection.OtherBitsChanged, null },
         { Wmi2Rejection.NotAWritePathTest, null },
+        { Wmi2Rejection.UnsafeFanCurve, nameof(Strings.Wmi2_RefusedFanCurve) },
+        { Wmi2Rejection.FanTableUnusable, nameof(Strings.Wmi2_RefusedFanTable) },
     };
 
     [Theory]

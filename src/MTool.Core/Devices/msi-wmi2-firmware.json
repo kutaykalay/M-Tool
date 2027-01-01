@@ -3,7 +3,8 @@
   "sources": [
     "msi-ec 92102fc, CONF_G2_0, CONF_G2_1, CONF_G2_2, CONF_G2_3, CONF_G2_4, CONF_G2_5, CONF_G2_6, CONF_G2_10: WMI2 firmware strings, extracted by tools/msiec-import (GPL-2.0-or-later; facts only)",
     "GhostDeck 1dbd1ef, MSI Center captures: 15M1IMS2 eco writes 0xC6 (Tested, issues #104, #234), 14D3EMS1 high writes 0xC0 (issue #170) (GPL-3.0; facts only)",
-    "GhostDeck ab8a850, tested models msi-ec does not list: each entry of addedFamilies names the issues with its firmware (GPL-3.0; facts only)"
+    "GhostDeck ab8a850, tested models msi-ec does not list: each entry of addedFamilies names the issues with its firmware (GPL-3.0; facts only)",
+    "GhostDeck a0bd763, laptops with one fan: each entry of singleFan names the issue that shows it (GPL-3.0; facts only)"
   ],
   "exact": [
     "13P3EMS1.107",
@@ -409,6 +410,19 @@
     "2651EMS1.3": "GhostDeck #406",
     "265KIMS1.3": "GhostDeck #360",
     "265LIMS1.1": "GhostDeck #404, #426"
+  },
+  "singleFan": {
+    "14F1EMS1.1": "GhostDeck #160",
+    "14F1EMS1.2": "GhostDeck #160",
+    "14J1IMS1.1": "GhostDeck #60",
+    "14J1IMS1.2": "GhostDeck #60",
+    "15K1IMS1.1": "GhostDeck #224",
+    "15K2EMS1.1": "GhostDeck #283",
+    "15Q3EMS1.1": "GhostDeck #145",
+    "15T1EMS1.1": "GhostDeck #388",
+    "15T1EMS1.3": "GhostDeck #388",
+    "16R8IMS1.1": "GhostDeck #22",
+    "16R8IMS2.1": "GhostDeck #111"
   },
   "familyOverrides": {
     "14D3EMS1.1": {

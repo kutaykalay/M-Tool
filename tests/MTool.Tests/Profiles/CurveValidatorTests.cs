@@ -201,4 +201,47 @@ public class CurveValidatorTests
         FactoryCpu.DownThresholdsC(CpuOffsets).Should().Equal(47, 61, 67, 73, 79, 85);
         FactoryDefaults.FanCurves.Gpu.DownThresholdsC(FactoryDefaults.GpuDownOffsets).Should().Equal(47, 58, 62, 68, 74, 81);
     }
+
+    // --- speeds only, on thresholds that stay the laptop's own (plan asama17 §3) ---
+
+    private static IReadOnlyList<string> ValidateSpeeds(params (int Up, int Speed)[] steps) => CurveValidator.ValidateSpeeds(FanCurve.Of(steps));
+
+    [Fact]
+    public void Thresholds_the_user_cannot_change_are_no_problem()
+    {
+        // The P65's rules on first and last step and on the down offsets would refuse this laptop for ever.
+        ValidateSpeeds((0, 0), (70, 40), (72, 50), (74, 60), (76, 70), (85, 80), (95, 90)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(49, false)]
+    [InlineData(50, true)]
+    public void At_75_degrees_the_fan_runs_at_half_speed(int speed, bool valid)
+    {
+        var errors = ValidateSpeeds((0, 20), (55, 30), (64, 40), (75, speed), (80, 70), (85, 80), (90, 100));
+
+        errors.Any().Should().Be(!valid);
+        errors.Should().OnlyContain(e => e.Contains("75"));
+    }
+
+    [Theory]
+    [InlineData(90, 79, false)]
+    [InlineData(90, 80, true)]
+    [InlineData(91, 100, false)] // the last step starts too late to count at 90 °C
+    public void At_90_degrees_the_fan_runs_at_80_percent(int lastThreshold, int lastSpeed, bool valid)
+    {
+        var errors = ValidateSpeeds((0, 20), (55, 30), (64, 40), (70, 50), (80, 60), (85, 70), (lastThreshold, lastSpeed));
+
+        errors.Any().Should().Be(!valid);
+        errors.Should().OnlyContain(e => e.Contains("90"));
+    }
+
+    [Fact]
+    public void Speeds_only_go_up_to_100_and_never_down()
+    {
+        ValidateSpeeds((0, 20), (55, 10), (64, 40), (70, 50), (80, 60), (85, 80), (88, 80)).Should().ContainSingle();
+        ValidateSpeeds((0, 20), (55, 30), (64, 40), (70, 50), (80, 60), (85, 80), (88, 101)).Should().ContainSingle();
+        ValidateSpeeds((0, -1), (55, 30), (64, 40), (70, 50), (80, 60), (85, 80), (88, 90)).Should().ContainSingle();
+        ValidateSpeeds((0, 20), (55, 30)).Should().ContainSingle();
+    }
 }

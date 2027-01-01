@@ -1,6 +1,8 @@
+using System.IO;
 using MTool.App.Hardware;
 using MTool.App.Resources;
 using MTool.Core.Ec;
+using MTool.Core.Settings;
 
 namespace MTool.App.ViewModels;
 
@@ -78,10 +80,16 @@ internal static class Wmi2OutcomeText
 
     /// <summary>The problem comes first: a missing snapshot is reported with the file problem behind it.</summary>
     private static string Refusal(Wmi2WriteOutcome outcome, string preStatePath) =>
-        outcome.Problem is { } problem ? Problem(problem, preStatePath)
+        outcome.Problem is { } problem ? Problem(problem, FileOf(outcome, preStatePath))
         : outcome.Block is { } block ? Block(block)
         : outcome.Rejection is { } rejection ? Rejection(rejection)
         : Internal(outcome.Status);
+
+    /// <summary>The fan speeds keep the laptop's own table in a file of its own, next to the other one.</summary>
+    private static string FileOf(Wmi2WriteOutcome outcome, string preStatePath) =>
+        outcome.Register == EcGateway.FanOutcomeRegister
+            ? Path.Combine(Path.GetDirectoryName(preStatePath) ?? "", PreStateStore.Wmi2FanFileName)
+            : preStatePath;
 
     private static string Problem(Wmi2GatewayProblem problem, string preStatePath) => problem switch
     {
@@ -113,6 +121,8 @@ internal static class Wmi2OutcomeText
         Wmi2Rejection.ValueNotAllowed => Strings.Wmi2_RefusedValue,
         Wmi2Rejection.CurrentOutsideLayout => Strings.Wmi2_RefusedOutsideLayout,
         Wmi2Rejection.ListInvalid => Strings.Wmi2_RefusedListInvalid,
+        Wmi2Rejection.UnsafeFanCurve => Strings.Wmi2_RefusedFanCurve,
+        Wmi2Rejection.FanTableUnusable => Strings.Wmi2_RefusedFanTable,
         _ => Internal(rejection),
     };
 
@@ -132,6 +142,7 @@ internal static class Wmi2OutcomeText
         Wmi2WriteCeiling.PerformanceRegister => Strings.Wmi2_PerformanceMode,
         Wmi2WriteCeiling.FanModeRegister => Strings.Wmi2_FanMode,
         Wmi2WriteCeiling.ChargeLimitRegister => Strings.Wmi2_ChargeLimit,
+        EcGateway.FanOutcomeRegister => Strings.Wmi2_FanSpeeds,
         _ => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"0x{register:X2}"),
     };
 }

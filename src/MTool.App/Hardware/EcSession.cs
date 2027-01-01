@@ -35,12 +35,13 @@ internal enum EcBackends
 
 /// <summary>The running firmware's entry in the WMI1 list: experimental control may be offered (CLAUDE.md, "Deneysel yazma").</summary>
 /// <param name="Confirmed">An owner of this model reported that the controls work.</param>
-internal sealed record Wmi1Experimental(FirmwareInfo Firmware, Wmi1Group Group, bool Confirmed)
+/// <param name="SingleFan">A source says it has one fan: its second fan table is never written.</param>
+internal sealed record Wmi1Experimental(FirmwareInfo Firmware, Wmi1Group Group, bool Confirmed, bool SingleFan)
 {
     /// <summary>Null on the P65's own firmware, on an unlisted or unreadable one, and when the list did not load.</summary>
     public static Wmi1Experimental? For(FirmwareInfo? firmware, DeviceSelection selection, Func<Wmi1FirmwareList?> loadList) =>
         firmware is not null && !selection.PortAllowed && loadList() is { } list && list.GroupOf(firmware) is { } group
-            ? new Wmi1Experimental(firmware, group, list.IsConfirmed(firmware))
+            ? new Wmi1Experimental(firmware, group, list.IsConfirmed(firmware), list.IsSingleFan(firmware))
             : null;
 }
 

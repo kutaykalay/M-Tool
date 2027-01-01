@@ -291,6 +291,9 @@
   <data name="Write_ValueNotAllowed" xml:space="preserve">
     <value>Diese Einstellung gibt es auf diesem Modell nicht. Es wurde nichts geschrieben.</value>
   </data>
+  <data name="Write_FanTableUnusable" xml:space="preserve">
+    <value>Die Lüftertabelle dieses Laptops könnte M-Tool nicht wiederherstellen, daher bleiben die Lüfterdrehzahlen unverändert. Es wurde nichts geschrieben.</value>
+  </data>
   <data name="Write_AlreadySet" xml:space="preserve">
     <value>Bereits eingestellt: Es wurde nichts geschrieben.</value>
   </data>

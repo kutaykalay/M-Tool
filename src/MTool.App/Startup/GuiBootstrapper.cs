@@ -161,7 +161,7 @@ internal sealed class GuiBootstrapper : IDisposable
             FanCurveEditorWindow? editor = null;
             editor = new FanCurveEditorWindow(viewModel.CreateEditor(new DialogConfirm(() => editor, theme)), theme);
             return editor;
-        }, () => settingsWindow?.Show());
+        }, () => CreateFanSpeedEditor(viewModel.CreateFanSpeedEditor, theme), () => settingsWindow?.Show());
         teardown.Push(("window", window.CloseForExit));
         window.SourceInitialized += (_, _) => window.ApplyTitleBarTheme(theme.IsDark);
         theme.Changed += () => window.ApplyTitleBarTheme(theme.IsDark);
@@ -231,7 +231,8 @@ internal sealed class GuiBootstrapper : IDisposable
     {
         if (session.Experimental is { } model)
         {
-            var gateway = new EcGateway(session.Worker, new Wmi1GatewaySetup(model.Firmware, model.Group, PreStateStore.ForWmi1(AppPaths.Root)), log);
+            var gateway = new EcGateway(session.Worker, new Wmi1GatewaySetup(
+                model.Firmware, model.Group, PreStateStore.ForWmi1(AppPaths.Root), PreStateStore.ForWmi1Fans(AppPaths.Root), SingleFan: model.SingleFan), log);
             var control = new Wmi1ExperimentalControl(
                 session.Worker, gateway, session.Layout, model.Firmware, session.Match(model.Firmware), model.Confirmed, settings.ExperimentalReadOnly, log);
             return (control, model.Firmware, null);
@@ -481,7 +482,9 @@ internal sealed class GuiBootstrapper : IDisposable
             ? wiring.Open(AccessAllowed, list, firmware, ct)
             : Task.FromResult(Wmi2ControlOpening.NotOpened(Wmi2ControlUnavailable.NotListedFirmware));
 
-        window = new ReportOnlyWindow(problem, report, status, live, controls, msiBand, theme.IsDark);
+        window = new ReportOnlyWindow(
+            problem, report, status, live, controls, msiBand,
+            () => controls is null ? null : CreateFanSpeedEditor(confirm => new FanSpeedEditorViewModel(controls, confirm), theme), theme.IsDark);
         instance.ListenForShowRequests(() => app.Dispatcher.BeginInvoke(() => window.Activate()));
         _ = report.LoadAsync(); // Off the UI thread; the WMI2 button stays hidden until it answers.
         _ = msiBand?.LoadAsync(); // Off the UI thread too; no band until it answers.
@@ -493,6 +496,14 @@ internal sealed class GuiBootstrapper : IDisposable
         {
             stop.Cancel(); // a send still running when the window closed ends as cancelled, without a message
         }
+    }
+
+    /// <summary>Its question about speeds that were not applied opens over the curve window itself.</summary>
+    private static FanSpeedEditorWindow CreateFanSpeedEditor(Func<IConfirm, FanSpeedEditorViewModel> create, ThemeManager theme)
+    {
+        FanSpeedEditorWindow? editor = null;
+        editor = new FanSpeedEditorWindow(create(new DialogConfirm(() => editor, theme)), theme);
+        return editor;
     }
 
     private static void StartupProblem(string message) =>

@@ -45,7 +45,7 @@ The import stops without writing anything when:
 
 ## What it keeps
 
-`addedFamilies` (tested by another project, not in msi-ec), `familyOverrides`, `confirmed` (an owner
+`addedFamilies` (tested by another project, not in msi-ec), `singleFan` (laptops with one fan), `familyOverrides`, `confirmed` (an owner
 reported that the controls work) and every source line that does not start with `msi-ec ` are written by hand.
 They come from other references, such as GhostDeck's records of what MSI Center writes. The import
 keeps them as they are. The code allows one exception byte per mode (`Wmi2WriteCeiling.PerformanceExceptions`),

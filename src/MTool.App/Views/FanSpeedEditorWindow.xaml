@@ -1,0 +1,150 @@
+<Window x:Class="MTool.App.Views.FanSpeedEditorWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:MTool.App.ViewModels"
+        xmlns:local="clr-namespace:MTool.App.Views"
+        xmlns:res="clr-namespace:MTool.App.Resources"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:FanSpeedEditorViewModel}"
+        Title="{x:Static res:Strings.FanSpeeds_Title}" Width="880" SizeToContent="Height" ResizeMode="CanMinimize"
+        MaxWidth="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Width}"
+        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.Text}"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True"
+        PreviewMouseDown="OnWindowPreviewMouseDown">
+    <!-- Scrolls only on a screen shorter than the window. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="14,10,14,14">
+            <!-- Whether the fans follow this curve now: read before the chart, so "Apply" is understood. -->
+            <Border Style="{StaticResource Band}" Margin="0,0,0,4" Tag="{x:Static vm:MessageKind.Info}"
+                    Visibility="{Binding StateText, Converter={StaticResource NotNullToVisible}}">
+                <TextBlock Text="{Binding StateText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            </Border>
+
+            <StackPanel Visibility="{Binding HasTable, Converter={StaticResource BoolToVisible}}">
+                <!-- Two curves only on a laptop with two fan tables in use; a single-fan laptop has nothing to choose. -->
+                <StackPanel Visibility="{Binding HasTwoFans, Converter={StaticResource BoolToVisible}}">
+                    <TextBlock Style="{StaticResource Section}" Margin="2,10,0,6" Text="{x:Static res:Strings.Editor_SectionFan}" />
+                    <DockPanel>
+                        <UniformGrid Rows="1" Width="200" HorizontalAlignment="Left">
+                            <Button Style="{StaticResource Choice}" Content="CPU" Click="OnCpuClick">
+                                <Button.Tag>
+                                    <MultiBinding Converter="{StaticResource Equal}">
+                                        <Binding Source="{x:Static vm:CurveFan.Cpu}" />
+                                        <Binding Path="SelectedFan" />
+                                    </MultiBinding>
+                                </Button.Tag>
+                            </Button>
+                            <Button Style="{StaticResource Choice}" Margin="0" Content="GPU" Click="OnGpuClick">
+                                <Button.Tag>
+                                    <MultiBinding Converter="{StaticResource Equal}">
+                                        <Binding Source="{x:Static vm:CurveFan.Gpu}" />
+                                        <Binding Path="SelectedFan" />
+                                    </MultiBinding>
+                                </Button.Tag>
+                            </Button>
+                        </UniformGrid>
+                        <TextBlock Style="{StaticResource Muted}" Margin="14,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="{x:Static res:Strings.FanSpeeds_OneFanNote}" />
+                    </DockPanel>
+                </StackPanel>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="270" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Before the table, so Tab goes from the fan buttons to the points and then to the boxes. -->
+                    <local:FanCurveCanvas Grid.Column="2" Height="260" VerticalAlignment="Top" FixedThresholds="True"
+                                          IsSingleFan="{Binding HasTwoFans, Converter={StaticResource Not}}"
+                                          Points="{Binding Points}" OtherCurve="{Binding OtherCurve}"
+                                          SelectedFan="{Binding SelectedFan}" IsReadOnly="{Binding IsReadOnly}"
+                                          MoveRequested="OnChartMoveRequested" />
+
+                    <StackPanel>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="86" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis"
+                                       Text="{x:Static res:Strings.Editor_ColThreshold}" ToolTip="{x:Static res:Strings.Editor_ColThreshold}" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis"
+                                       Text="{x:Static res:Strings.Editor_ColSpeed}" ToolTip="{x:Static res:Strings.Editor_ColSpeed}" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis"
+                                       Text="{x:Static res:Strings.Editor_ColAllowed}" ToolTip="{x:Static res:Strings.Editor_ColAllowed}" />
+                        </Grid>
+                        <!-- The temperature is text, not a box: it cannot be changed. A speed is taken on Enter or when the box loses focus. -->
+                        <ItemsControl ItemsSource="{Binding Rows}" KeyboardNavigation.TabNavigation="Continue" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:FanSpeedRowViewModel}">
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="100" />
+                                            <ColumnDefinition Width="86" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding Threshold}" />
+                                        <TextBox Grid.Column="1" Margin="0,0,10,0" Padding="4,3" MaxLength="4"
+                                                 Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}"
+                                                 CaretBrush="{DynamicResource Brush.Text}"
+                                                 Text="{Binding Speed, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" KeyDown="OnSpeedKeyDown"
+                                                 AutomationProperties.Name="{Binding AccessibleName}"
+                                                 IsReadOnly="{Binding DataContext.IsReadOnly, RelativeSource={RelativeSource AncestorType=Window}}">
+                                            <TextBox.Style>
+                                                <Style TargetType="TextBox">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsReadOnly" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBox.Style>
+                                        </TextBox>
+                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource Muted}" Text="{Binding Allowed}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Style="{StaticResource Muted}" Margin="2,6,0,0" TextWrapping="Wrap" Text="{x:Static res:Strings.FanSpeeds_FixedNote}" />
+            </StackPanel>
+
+            <!-- Rules that span several points -->
+            <Border Style="{StaticResource Band}" Tag="{Binding ErrorsKind}" Visibility="{Binding HasErrors, Converter={StaticResource BoolToVisible}}">
+                <ItemsControl ItemsSource="{Binding Errors}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <!-- Result of the last command -->
+            <Border Style="{StaticResource Band}" Tag="{Binding MessageKind}" Visibility="{Binding Message, Converter={StaticResource NotNullToVisible}}">
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+            </Border>
+
+            <DockPanel Margin="0,12,0,0" LastChildFill="False">
+                <!-- The way back stands apart from the two buttons of the edit. Its tooltip says why it is off. -->
+                <Button Style="{StaticResource Choice}" MinWidth="120" Content="{x:Static res:Strings.FanSpeeds_Factory}" Command="{Binding RestoreCommand}"
+                        ToolTip="{Binding RestoreTip}" ToolTipService.ShowOnDisabled="True" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource Choice}" Margin="0" MinWidth="140" Content="{x:Static res:Strings.Common_Apply}"
+                        Command="{Binding ApplyCommand}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource Choice}" MinWidth="120" Content="{x:Static res:Strings.Editor_Revert}"
+                        Command="{Binding RevertCommand}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource Choice}" MinWidth="120" Content="{x:Static res:Strings.Wmi2_TryAgain}"
+                        Command="{Binding LoadCommand}" Visibility="{Binding CanReload, Converter={StaticResource BoolToVisible}}" />
+            </DockPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

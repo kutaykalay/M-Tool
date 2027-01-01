@@ -62,7 +62,7 @@ public sealed class Wmi2WritableRegistersTests : IDisposable
 
     [Theory]
     [InlineData(0xD2, 0x00)]
-    [InlineData(0xD4, 0x8D)]
+    [InlineData(0xD4, 0x9D)] // MSI Center's advanced variant: read, never written
     [InlineData(0xD7, 0x00)]
     public void A_byte_outside_the_ceiling_never_reaches_set_data(byte register, byte value)
     {

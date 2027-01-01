@@ -64,6 +64,30 @@ internal sealed class FakeWmi2Control : IWmi2Control
         return await Answer(Error is null ? ApplyOutcome(change) : null!);
     }
 
+    public FanSpeedTable Table { get; set; } = FakeFanSpeedSource.OwnTable;
+
+    public bool HasOwnFanTable { get; set; }
+
+    public Wmi2WriteOutcome FanOutcome { get; set; } = new(WriteStatus.Applied, EcGateway.FanOutcomeRegister, 0x0D, new RegisterWrite(0xD4, 0x8D));
+
+    public Task<FanSpeedTable> ReadFanTableAsync(CancellationToken cancellationToken)
+    {
+        Calls.Add("read fans");
+        return Answer(Table);
+    }
+
+    public Task<Wmi2WriteOutcome> ApplyFanSpeedsAsync(FanSpeeds speeds, CancellationToken cancellationToken)
+    {
+        Calls.Add($"fans {string.Join(',', speeds.Cpu)}");
+        return Answer(FanOutcome);
+    }
+
+    public Task<Wmi2WriteOutcome> RestoreFanSpeedsAsync(CancellationToken cancellationToken)
+    {
+        Calls.Add("restore fans");
+        return Answer(FanOutcome);
+    }
+
     public Task<IReadOnlyList<Wmi2WriteOutcome>> RevertAsync(CancellationToken cancellationToken)
     {
         Calls.Add("revert");

@@ -18,12 +18,14 @@ internal partial class MainWindow : Window
     private readonly MainViewModel _viewModel;
     private readonly Func<FanCurveEditorWindow> _createEditor;
     private readonly Action _showSettings;
+    private readonly Func<FanSpeedEditorWindow> _createFanSpeedEditor;
     private FanCurveEditorWindow? _editor;
+    private FanSpeedEditorWindow? _fanSpeedEditor; // experimental control's own; the P65 never opens it
     private bool _exiting;
 
-    public MainWindow(MainViewModel viewModel, Func<FanCurveEditorWindow> createEditor, Action showSettings)
+    public MainWindow(MainViewModel viewModel, Func<FanCurveEditorWindow> createEditor, Func<FanSpeedEditorWindow> createFanSpeedEditor, Action showSettings)
     {
-        (_viewModel, _createEditor, _showSettings) = (viewModel, createEditor, showSettings);
+        (_viewModel, _createEditor, _createFanSpeedEditor, _showSettings) = (viewModel, createEditor, createFanSpeedEditor, showSettings);
         DataContext = viewModel;
         InitializeComponent();
         HookBacklightBar();
@@ -66,6 +68,7 @@ internal partial class MainWindow : Window
 
         _exiting = true;
         _editor?.CloseForExit();
+        _fanSpeedEditor?.CloseForExit();
         Close();
     }
 
@@ -80,13 +83,29 @@ internal partial class MainWindow : Window
             _editor.Closed += (_, _) => _editor = null;
         }
 
-        if (_editor.WindowState == WindowState.Minimized)
+        BringToFront(_editor);
+    }
+
+    private void OnEditFanSpeedsClick(object sender, RoutedEventArgs e)
+    {
+        if (_fanSpeedEditor is null)
         {
-            _editor.WindowState = WindowState.Normal;
+            _fanSpeedEditor = _createFanSpeedEditor();
+            _fanSpeedEditor.Closed += (_, _) => _fanSpeedEditor = null;
         }
 
-        _editor.Show();
-        _editor.Activate();
+        BringToFront(_fanSpeedEditor);
+    }
+
+    internal static void BringToFront(Window window)
+    {
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Show();
+        window.Activate();
     }
 
     /// <summary>

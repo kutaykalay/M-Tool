@@ -291,6 +291,9 @@
   <data name="Write_ValueNotAllowed" xml:space="preserve">
     <value>Bu ayar bu modelde yok. Hiçbir şey yazılmadı.</value>
   </data>
+  <data name="Write_FanTableUnusable" xml:space="preserve">
+    <value>M-Tool bu dizüstünün fan tablosunu eski haline getiremez, bu yüzden fan hızları olduğu gibi kalıyor. Hiçbir şey yazılmadı.</value>
+  </data>
   <data name="Write_AlreadySet" xml:space="preserve">
     <value>Zaten ayarlı: hiçbir şey yazılmadı.</value>
   </data>
