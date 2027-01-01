@@ -2,7 +2,12 @@
   <img src="assets/hero.png" alt="M-Tool: the main window and the fan curve editor, with fan curves, Cooler Boost, performance mode and charge limit for MSI laptops" width="100%">
 </p>
 
-[![Build](https://github.com/kutaykalay/M-Tool/actions/workflows/build.yml/badge.svg)](https://github.com/kutaykalay/M-Tool/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/kutaykalay/M-Tool?include_prereleases&label=latest)](https://github.com/kutaykalay/M-Tool/releases)
+[![Downloads](https://img.shields.io/github/downloads/kutaykalay/M-Tool/total?label=downloads)](https://github.com/kutaykalay/M-Tool/releases)
+[![Build](https://img.shields.io/github/actions/workflow/status/kutaykalay/M-Tool/build.yml?branch=main&label=build)](https://github.com/kutaykalay/M-Tool/actions/workflows/build.yml)
+[![Runtime: .NET 10 Desktop](https://img.shields.io/badge/runtime-.NET%2010%20Desktop-512bd4?logo=dotnet)](#requirements)
+[![UI: 8 languages](https://img.shields.io/badge/UI-8%20languages-8957e5)](#features)
+[![License: GPL-3.0](https://img.shields.io/github/license/kutaykalay/M-Tool?label=license)](LICENSE)
 
 M-Tool is a small Windows tray app for MSI laptops. It sets the fan curves, Cooler Boost, the
 performance mode and the battery charge limit. It is one exe with no background service.
@@ -13,8 +18,8 @@ What it can do depends on the laptop:
   on this laptop.
 - About 200 other MSI laptop families that msi-ec or GhostDeck list:
   [experimental control](#experimental-control-on-listed-laptops), on from the start. Newer laptops
-  (WMI2) get Cooler Boost, the performance mode, the fan mode and the charge limit; older ones
-  (WMI1) get the performance mode and the fan mode. Nobody has tried it on one of these laptops yet.
+  (WMI2) and older ones (WMI1) get the performance mode, the fan mode, the fan speeds, Cooler Boost
+  and the charge limit; on WMI1 the last two need PawnIO. Nobody has tried it on one of these laptops yet.
 - Every other MSI laptop: read-only. The values M-Tool shows there are not verified.
 
 M-Tool is a beta. It writes to your laptop's embedded controller (EC), and you use it at your own
