@@ -57,7 +57,7 @@ Before you start, close MSI Center and any other fan or EC tool, and keep the la
    the laptop already holds and reads it back, to prove that writing works. Then it writes
    your change. The log in `%AppData%\M-Tool\logs` shows both. Put the switch back.
 4. Make single changes, one at a time. Return to the old value after each one and look at what
-   changed (a WMI1 laptop has only the two modes for now):
+   changed (a WMI1 laptop shows the first and the third only with PawnIO installed):
    - Cooler Boost on, then off;
    - the performance mode: each mode the window offers, then back to the first;
    - the charge limit: one step down from the current value, then back (for example 80, 79, 80);

@@ -1336,4 +1336,12 @@
     <value>Experimental control is only for laptops M-Tool has data for. This laptop's firmware is not one of them, so M-Tool only reads.</value>
     <comment>Why experimental control is not offered: the firmware family is in none of the built-in lists.</comment>
   </data>
+  <data name="Controls_PortOnDemand" xml:space="preserve">
+    <value>Current state unknown: M-Tool reads it with your first change.</value>
+    <comment>Muted note under the Cooler Boost button on a listed WMI1 laptop, until the first change of Cooler Boost or the charge limit.</comment>
+  </data>
+  <data name="Session_PawnIoFailed" xml:space="preserve">
+    <value>PawnIO is installed but did not open, so Cooler Boost and the charge limit are hidden. Everything else works. Details are in the log.</value>
+    <comment>SAFETY. Warning banner. PawnIO is a product name. Cooler Boost is MSI's name: keep it.</comment>
+  </data>
 </root>

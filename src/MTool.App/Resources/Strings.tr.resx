@@ -1005,4 +1005,10 @@
   <data name="Wmi2_ControlNotListed" xml:space="preserve">
     <value>Deneysel kontrol yalnızca M-Tool'da verisi olan dizüstüler içindir. Bu dizüstünün firmware'i bunlardan biri değil, bu yüzden M-Tool yalnızca okur.</value>
   </data>
+  <data name="Controls_PortOnDemand" xml:space="preserve">
+    <value>Şu anki durum bilinmiyor: M-Tool onu ilk değişikliğinizde okur.</value>
+  </data>
+  <data name="Session_PawnIoFailed" xml:space="preserve">
+    <value>PawnIO kurulu ama açılmadı, bu yüzden Cooler Boost ve şarj limiti gizli. Geri kalan her şey çalışıyor. Ayrıntılar günlükte.</value>
+  </data>
 </root>

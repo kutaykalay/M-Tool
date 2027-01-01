@@ -300,4 +300,10 @@
   <data name="Write_LockReadOnly" xml:space="preserve">
     <value>实验性控制已关闭。</value>
   </data>
+  <data name="Write_PortReadDisturbed" xml:space="preserve">
+    <value>读取当前状态时其他值发生了变化，因此未写入该设置；为安全起见已停止。</value>
+  </data>
+  <data name="Write_PortLeft" xml:space="preserve">
+    <value>{0}：此设置可能仍然有效。</value>
+  </data>
 </root>

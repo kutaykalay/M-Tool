@@ -1005,4 +1005,10 @@
   <data name="Wmi2_ControlNotListed" xml:space="preserve">
     <value>O controle experimental é só para notebooks sobre os quais o M-Tool tem dados. O firmware deste notebook não é um deles, então o M-Tool apenas lê.</value>
   </data>
+  <data name="Controls_PortOnDemand" xml:space="preserve">
+    <value>Estado atual desconhecido: o M-Tool o lê na sua primeira alteração.</value>
+  </data>
+  <data name="Session_PawnIoFailed" xml:space="preserve">
+    <value>O PawnIO está instalado, mas não abriu, por isso o Cooler Boost e o limite de carga estão ocultos. Todo o resto funciona. Os detalhes estão no log.</value>
+  </data>
 </root>

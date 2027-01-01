@@ -125,6 +125,9 @@ public sealed partial class ControlsViewModel : ObservableObject
     public string ChargeLimitLabel =>
         !_portStateKnown ? Strings.Charge_Unknown : ChargeLimitActual is { } percent ? string.Format(Strings.Format_Percent, percent) : Strings.Charge_Off;
 
+    /// <summary>Experimental control reads Cooler Boost and the charge limit only with the first change: say why they are unknown.</summary>
+    public bool ShowPortHint => IsExperimental && ShowCoolerBoost && !_portStateKnown && WriteMode != WriteMode.Locked;
+
     /// <summary>Slider value; written only by <see cref="ApplyChargeLimitCommand"/>.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ChargeLimitDraftLabel))]
@@ -158,7 +161,7 @@ public sealed partial class ControlsViewModel : ObservableObject
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanWrite), nameof(CanWritePort), nameof(CanChangeKeyboardBacklight), nameof(CanMoveChargeSlider))]
+    [NotifyPropertyChangedFor(nameof(CanWrite), nameof(CanWritePort), nameof(CanChangeKeyboardBacklight), nameof(CanMoveChargeSlider), nameof(ShowPortHint))]
     [NotifyCanExecuteChangedFor(nameof(SelectProfileCommand), nameof(SetPerformanceCommand), nameof(SetCoolerBoostCommand), nameof(SetFanModeCommand))]
     [NotifyCanExecuteChangedFor(nameof(RevertExperimentalCommand), nameof(SetExperimentalReadOnlyCommand))]
     [NotifyCanExecuteChangedFor(nameof(ApplyChargeLimitCommand), nameof(ReapplyCommand))]
@@ -244,8 +247,9 @@ public sealed partial class ControlsViewModel : ObservableObject
     /// </summary>
     private void WarnIfPortUnread(ControlState state, PortUse portUse, DeviceAccess access)
     {
-        // A write failure message ("locked, restart") matters more than this one.
-        if (portUse == PortUse.Allowed && access.PortFeaturesAvailable && state.Port is null && _status.MessageKind != MessageKind.Error)
+        // A write failure message ("locked, restart") matters more than this one. Experimental control does not read the
+        // port for a refresh, and a command that could not says so itself.
+        if (!IsExperimental && portUse == PortUse.Allowed && access.PortFeaturesAvailable && state.Port is null && _status.MessageKind != MessageKind.Error)
         {
             _status.ShowWarning(Strings.Controls_PortUnread);
         }
@@ -254,7 +258,7 @@ public sealed partial class ControlsViewModel : ObservableObject
     /// <summary>
     /// Call after the wake reset of the port cache. No EC read (the EC is not reached while it wakes): the EC
     /// turns Cooler Boost off in sleep, so the shown one becomes unknown at once instead of at the resume
-    /// reapply's refresh. The charge limit stays (the EC keeps it). A refresh still running shows the cache as
+    /// reapply's refresh. On the P65 the charge limit stays (the EC keeps it); experimental control forgets both. A refresh still running shows the cache as
     /// it is when it ends, so one from before sleep cannot bring the old value back and one after wake is kept.
     /// </summary>
     public void ShowPortCacheAfterWake()
@@ -527,6 +531,7 @@ public sealed partial class ControlsViewModel : ObservableObject
         CoolerBoostOn = state.Port?.CoolerBoostOn;
         ChargeLimitActual = state.Port?.ChargeLimitPercent;
         OnPropertyChanged(nameof(ChargeLimitLabel));
+        OnPropertyChanged(nameof(ShowPortHint));
         if (state.Port?.ChargeLimitPercent is { } percent)
         {
             ChargeLimitDraft = percent;

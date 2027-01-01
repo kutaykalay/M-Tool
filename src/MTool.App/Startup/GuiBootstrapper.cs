@@ -132,14 +132,14 @@ internal sealed class GuiBootstrapper : IDisposable
         Action? showWakeState = null;
         async void ForgetPortState()
         {
-            if (control is not P65Control p65)
-            {
-                return; // no port on the experimental path
-            }
-
             try
             {
-                await p65.ForgetPortStateAsync();
+                await (control switch
+                {
+                    P65Control p65 => p65.ForgetPortStateAsync(),
+                    Wmi1ExperimentalControl listed => listed.ForgetPortStateAsync(),
+                    _ => Task.CompletedTask,
+                });
                 showWakeState?.Invoke();
             }
             catch (Exception ex)
@@ -232,7 +232,8 @@ internal sealed class GuiBootstrapper : IDisposable
         if (session.Experimental is { } model)
         {
             var gateway = new EcGateway(session.Worker, new Wmi1GatewaySetup(
-                model.Firmware, model.Group, PreStateStore.ForWmi1(AppPaths.Root), PreStateStore.ForWmi1Fans(AppPaths.Root), SingleFan: model.SingleFan), log);
+                model.Firmware, model.Group, PreStateStore.ForWmi1(AppPaths.Root), PreStateStore.ForWmi1Fans(AppPaths.Root), SingleFan: model.SingleFan,
+                PortPreState: register => PreStateStore.ForWmi1Port(AppPaths.Root, register), PortAvailable: session.PortAvailable), log);
             var control = new Wmi1ExperimentalControl(
                 session.Worker, gateway, session.Layout, model.Firmware, session.Match(model.Firmware), model.Confirmed, settings.ExperimentalReadOnly, log);
             return (control, model.Firmware, null);

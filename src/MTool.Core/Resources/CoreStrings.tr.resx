@@ -300,4 +300,10 @@
   <data name="Write_LockReadOnly" xml:space="preserve">
     <value>deneysel kontrol kapalı.</value>
   </data>
+  <data name="Write_PortReadDisturbed" xml:space="preserve">
+    <value>Şu anki durum okunurken başka değerler değişti; bu yüzden ayar yazılmadı ve güvenlik için duruldu.</value>
+  </data>
+  <data name="Write_PortLeft" xml:space="preserve">
+    <value>{0}: bu ayar hâlâ etkin olabilir.</value>
+  </data>
 </root>

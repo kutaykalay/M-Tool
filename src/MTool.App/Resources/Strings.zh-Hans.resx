@@ -1005,4 +1005,10 @@
   <data name="Wmi2_ControlNotListed" xml:space="preserve">
     <value>实验性控制仅适用于 M-Tool 拥有数据的笔记本电脑。此笔记本电脑的固件不在其中，因此 M-Tool 仅读取。</value>
   </data>
+  <data name="Controls_PortOnDemand" xml:space="preserve">
+    <value>当前状态未知：M-Tool 会在您首次更改时读取。</value>
+  </data>
+  <data name="Session_PawnIoFailed" xml:space="preserve">
+    <value>PawnIO 已安装但未能打开，因此 Cooler Boost 和充电上限已隐藏。其他功能均可使用。详细信息见日志。</value>
+  </data>
 </root>

@@ -49,6 +49,8 @@ public sealed class PreStateStore
     private const string FileName = "pre-mtool-state.json";
     private const string Wmi1FileName = "pre-mtool-state-wmi1.json";
     private const string Wmi1FanFileName = "pre-mtool-state-wmi1-fans.json";
+    private const string Wmi1BoostFileName = "pre-mtool-state-wmi1-boost.json";
+    private const string Wmi1ChargeFileName = "pre-mtool-state-wmi1-charge.json";
     private const string Wmi2FileName = "pre-mtool-state-wmi2.json";
     public const string Wmi2FanFileName = "pre-mtool-state-wmi2-fans.json";
 
@@ -80,6 +82,17 @@ public sealed class PreStateStore
 
     /// <summary>The same as <see cref="ForWmi2Fans"/>, for a WMI1 laptop that is not the P65.</summary>
     public static PreStateStore ForWmi1Fans(string directory) => new(directory, Wmi1FanFileName, FanPreStateCapture.Registers);
+
+    /// <summary>
+    /// The store for one port register of such a laptop (Cooler Boost or the charge limit): a file each, taken right
+    /// before M-Tool first changes that one. While there is none, M-Tool never wrote the register.
+    /// </summary>
+    public static PreStateStore ForWmi1Port(string directory, byte register) => register switch
+    {
+        Wmi1PortRules.CoolerBoostRegister => new(directory, Wmi1BoostFileName, [register]),
+        Wmi1PortRules.ChargeLimitRegister => new(directory, Wmi1ChargeFileName, [register]),
+        _ => throw new ArgumentOutOfRangeException(nameof(register), register, "Not a port register."),
+    };
 
     /// <summary>The snapshot file, for messages that name it.</summary>
     public string FilePath => Path.Combine(_directory, _fileName);

@@ -1005,4 +1005,10 @@
   <data name="Wmi2_ControlNotListed" xml:space="preserve">
     <value>Экспериментальное управление есть только для ноутбуков, о которых у M-Tool есть данные. Прошивки этого ноутбука среди них нет, поэтому M-Tool только читает.</value>
   </data>
+  <data name="Controls_PortOnDemand" xml:space="preserve">
+    <value>Текущее состояние неизвестно: M-Tool прочитает его при первом изменении.</value>
+  </data>
+  <data name="Session_PawnIoFailed" xml:space="preserve">
+    <value>PawnIO установлен, но не открылся, поэтому Cooler Boost и лимит заряда скрыты. Всё остальное работает. Подробности в журнале.</value>
+  </data>
 </root>

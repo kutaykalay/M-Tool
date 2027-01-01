@@ -300,4 +300,10 @@
   <data name="Write_LockReadOnly" xml:space="preserve">
     <value>экспериментальное управление выключено.</value>
   </data>
+  <data name="Write_PortReadDisturbed" xml:space="preserve">
+    <value>При чтении текущего состояния изменились другие значения, поэтому настройка не записана; остановлено для безопасности.</value>
+  </data>
+  <data name="Write_PortLeft" xml:space="preserve">
+    <value>{0}: эта настройка может всё ещё действовать.</value>
+  </data>
 </root>

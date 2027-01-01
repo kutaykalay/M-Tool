@@ -6,7 +6,8 @@ namespace MTool.Core.Ec;
 /// <summary>
 /// Everything an experimental write on a WMI1 laptop may ever touch, fixed in code (CLAUDE.md, "Deneysel yazma";
 /// plan asama17): the performance mode and the fan mode (auto/silent). A firmware list only chooses among these
-/// bytes. The fan speeds are <see cref="ExperimentalFanTable"/>'s; Cooler Boost and the charge limit (17c) are not here yet. The P65's own path
+/// bytes. The fan speeds are <see cref="ExperimentalFanTable"/>'s; Cooler Boost and the charge limit are
+/// <see cref="Wmi1PortRules"/>'. The P65's own path
 /// (<see cref="EcWriteRules"/>) does not depend on this.
 /// </summary>
 public static class Wmi1WriteCeiling

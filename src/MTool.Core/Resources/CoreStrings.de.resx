@@ -300,4 +300,10 @@
   <data name="Write_LockReadOnly" xml:space="preserve">
     <value>die experimentelle Steuerung ist aus.</value>
   </data>
+  <data name="Write_PortReadDisturbed" xml:space="preserve">
+    <value>Beim Lesen des aktuellen Zustands haben sich andere Werte geändert, daher wurde die Einstellung nicht geschrieben; aus Sicherheitsgründen angehalten.</value>
+  </data>
+  <data name="Write_PortLeft" xml:space="preserve">
+    <value>{0}: Diese Einstellung kann noch aktiv sein.</value>
+  </data>
 </root>

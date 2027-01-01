@@ -199,6 +199,8 @@
                         <Run Text="{x:Static res:Strings.Main_CoolerBoostHint}" />
                     </TextBlock>
                 </Button>
+                <TextBlock Style="{StaticResource Muted}" Margin="2,6,0,0" TextWrapping="Wrap" Text="{x:Static res:Strings.Controls_PortOnDemand}"
+                           Visibility="{Binding Controls.ShowPortHint, Converter={StaticResource BoolToVisible}}" />
             </StackPanel>
 
             <!-- Keyboard backlight: one write per key press, click or finished drag (press/release handlers). -->

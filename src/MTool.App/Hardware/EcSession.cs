@@ -19,13 +19,14 @@ internal enum EcBackends
 {
     /// <summary>
     /// WMI for everything it maps; the raw port (PawnIO) only for Cooler Boost and the charge limit,
-    /// and only on a firmware verified for writes. Anywhere else the session falls back to WMI only.
+    /// and only on a firmware verified for writes. Anywhere else, listed WMI1 laptops included, the session falls back to WMI only.
     /// </summary>
     Hybrid,
 
     /// <summary>
     /// <see cref="Hybrid"/>, except that a missing PawnIO is not an error: the session then opens WMI
     /// only, without Cooler Boost and the charge limit, and says so in <see cref="EcSession.StartupWarnings"/>.
+    /// A listed WMI1 laptop gets the port too, for experimental control; there a PawnIO that does not open is no error either.
     /// </summary>
     PreferHybrid,
 
@@ -102,7 +103,8 @@ internal sealed class EcSession : IDisposable
     /// <param name="accessGate">When it returns false, EC operations fail without touching the EC (sleep/resume).</param>
     /// <param name="backend">
     /// What the caller would like. <see cref="EcBackends.Hybrid"/> and <see cref="EcBackends.PreferHybrid"/>
-    /// become WMI only unless the firmware is one a record was verified for writes on (<see cref="DeviceSelection"/>).
+    /// become WMI only unless the firmware is one a record was verified for writes on (<see cref="DeviceSelection"/>),
+    /// or, for <see cref="EcBackends.PreferHybrid"/>, a listed WMI1 laptop (<see cref="Wmi1Experimental"/>).
     /// </param>
     /// <exception cref="UnsupportedDeviceException">The laptop has no MSI WMI1 interface (WMI2 only, or none).</exception>
     /// <exception cref="PawnIoMissingException">
@@ -125,19 +127,22 @@ internal sealed class EcSession : IDisposable
         {
             var firmware = ReadFirmware(catalog, ecLock, log, accessGate);
             var selection = DeviceSelection.Choose(firmware, catalog, EmbeddedDevices.Wmi1GenericId);
-            var choice = PortChoice.For(backend, selection.PortAllowed, PawnIoLookup(log));
-            var usePort = choice.UsePort;
+            var experimental = Wmi1Experimental.For(firmware, selection, () => Wmi1FirmwareList.LoadEmbedded(catalog, log));
+            var choice = PortChoice.For(backend, selection.PortAllowed, PawnIoLookup(log), experimental is not null);
+            if (choice.UsePort)
+            {
+                (ports, choice) = OpenPorts(choice, mayFail: experimental is not null, log);
+            }
 
+            var usePort = choice.UsePort;
             var layout = EmbeddedDevices.LayoutOf(selection.Record);
             layout = usePort ? layout : layout.WithoutPortFeatures();
-            var experimental = Wmi1Experimental.For(firmware, selection, () => Wmi1FirmwareList.LoadEmbedded(catalog, log));
             layout = experimental is null ? layout : layout.WithExperimentalModes(experimental.Group);
             var wmi = MsiWmiFields.Open(layout.Wmi);
             EcController? controller = null;
             EcTroubleLog? troubleLog = null;
-            if (usePort)
+            if (ports is not null)
             {
-                ports = PawnIoPortIo.Open();
                 troubleLog = new EcTroubleLog(log, TimeProvider.System, EcTroubleLog.DefaultSummaryInterval);
                 controller = new EcController(ports, EcProtocolOptions.Default, troubleLog.Report);
             }
@@ -154,6 +159,20 @@ internal sealed class EcSession : IDisposable
             ports?.Dispose();
             ecLock.Dispose();
             throw;
+        }
+    }
+
+    /// <param name="mayFail">A listed laptop works without the port, so a driver that does not open only closes it.</param>
+    private static (PawnIoPortIo? Ports, PortChoice Choice) OpenPorts(PortChoice choice, bool mayFail, IAppLog log)
+    {
+        try
+        {
+            return (PawnIoPortIo.Open(), choice);
+        }
+        catch (EcAccessException ex) when (mayFail)
+        {
+            log.Error("PawnIO did not open; going on without Cooler Boost and the charge limit", ex);
+            return (null, PortChoice.DriverFailed);
         }
     }
 

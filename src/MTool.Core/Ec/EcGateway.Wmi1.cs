@@ -14,9 +14,12 @@ namespace MTool.Core.Ec;
 /// Where the laptop's own fan table lives (<see cref="PreStateStore.ForWmi1Fans"/>), taken right before M-Tool's first curve:
 /// while there is none, M-Tool never wrote a fan speed.
 /// </param>
-/// <param name="SingleFan">The list says this laptop has one fan: its second fan table is never written.</param>
+/// <param name="SingleFan">The list says this laptop has one fan: no curve is ever written to its second fan table.</param>
+/// <param name="PortPreState">Where a port register from before M-Tool lives (<see cref="PreStateStore.ForWmi1Port"/>).</param>
+/// <param name="PortAvailable">The raw port is open: those two can be written.</param>
 public sealed record Wmi1GatewaySetup(
-    FirmwareInfo Firmware, Wmi1Group Group, PreStateStore PreState, PreStateStore FanPreState, Func<DateTimeOffset>? Now = null, bool SingleFan = false);
+    FirmwareInfo Firmware, Wmi1Group Group, PreStateStore PreState, PreStateStore FanPreState, Func<DateTimeOffset>? Now = null, bool SingleFan = false,
+    Func<byte, PreStateStore>? PortPreState = null, bool PortAvailable = false);
 
 /// <summary>One experimental setting on a WMI1 laptop.</summary>
 public abstract record Wmi1Change
@@ -58,7 +61,8 @@ public abstract record Wmi1Change
 /// both fan tables when the change writes speeds),
 /// the write-path test (once per session: a byte the laptop holds is written again), then the write and its
 /// read-back. On failure the laptop's own old value is written back and every later write of the session is
-/// refused; nothing is persisted and the raw port is never used.
+/// refused; nothing is persisted. The raw port is never used here: Cooler Boost and the charge limit have their own path
+/// (<see cref="ApplyWmi1PortAsync"/>).
 /// </summary>
 public sealed partial class EcGateway
 {

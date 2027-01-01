@@ -70,7 +70,8 @@ public sealed class DeviceLayout
     private DeviceLayout(DeviceLayout source, Wmi1Group group)
         : this(source, source.Capabilities with
         {
-            FanCurve = false, // the fan speeds come with 17b; the P65's profiles never apply here
+            FanCurve = false, // the P65's profiles never apply here; the fan speeds have their own window
+            ChargeLimit = source.Capabilities.ChargeLimit && group.ChargeLimit,
             KeyboardBacklight = false,
             PerformanceModes = Array.AsReadOnly([.. OfferedModes.Where(group.Performance.ContainsKey)]),
             FanModes = Array.AsReadOnly([.. OfferedFanModes.Where(group.FanModes.ContainsKey)]),

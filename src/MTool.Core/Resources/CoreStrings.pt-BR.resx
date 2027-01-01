@@ -300,4 +300,10 @@
   <data name="Write_LockReadOnly" xml:space="preserve">
     <value>o controle experimental está desativado.</value>
   </data>
+  <data name="Write_PortReadDisturbed" xml:space="preserve">
+    <value>A leitura do estado atual alterou outros valores, por isso o ajuste não foi gravado; interrompido por segurança.</value>
+  </data>
+  <data name="Write_PortLeft" xml:space="preserve">
+    <value>{0}: este ajuste ainda pode estar ativo.</value>
+  </data>
 </root>

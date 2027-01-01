@@ -1005,4 +1005,10 @@
   <data name="Wmi2_ControlNotListed" xml:space="preserve">
     <value>Experimentelle Steuerung gibt es nur für Laptops, zu denen M-Tool Daten hat. Die Firmware dieses Laptops gehört nicht dazu, daher liest M-Tool nur.</value>
   </data>
+  <data name="Controls_PortOnDemand" xml:space="preserve">
+    <value>Aktueller Zustand unbekannt: M-Tool liest ihn bei Ihrer ersten Änderung.</value>
+  </data>
+  <data name="Session_PawnIoFailed" xml:space="preserve">
+    <value>PawnIO ist installiert, ließ sich aber nicht öffnen, deshalb sind Cooler Boost und das Ladelimit ausgeblendet. Alles andere funktioniert. Details stehen im Protokoll.</value>
+  </data>
 </root>

@@ -105,6 +105,7 @@ public sealed class ProfileService
         () => _control.SetPerformanceAsync(mode),
         _control is IExperimentalControl ? null : desired => desired with { Performance = mode });
 
+    /// <summary>Kept like the performance mode: not with experimental control.</summary>
     public Task<CommandResult> SetChargeLimitAsync(int percent)
     {
         if (percent is < EcWriteRules.MinChargeLimitPercent or > EcWriteRules.MaxChargeLimitPercent)
@@ -115,7 +116,7 @@ public sealed class ProfileService
 
         return RunAsync(
             () => _control.SetChargeLimitAsync(percent),
-            desired => desired with { ChargeLimitPercent = percent });
+            _control is IExperimentalControl ? null : desired => desired with { ChargeLimitPercent = percent });
     }
 
     /// <summary>Experimental control's own fan mode button; never part of the desired state, which nothing reapplies there.</summary>

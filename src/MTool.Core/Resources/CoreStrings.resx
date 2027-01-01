@@ -393,4 +393,12 @@
     <value>experimental control is off.</value>
     <comment>Follows "Changing settings is turned off: ", so it starts in lower case.</comment>
   </data>
+  <data name="Write_PortReadDisturbed" xml:space="preserve">
+    <value>Reading the current state changed other values, so the setting was not written; stopped for safety.</value>
+    <comment>SAFETY. Reason of a failure: M-Tool only read, but other registers changed meanwhile.</comment>
+  </data>
+  <data name="Write_PortLeft" xml:space="preserve">
+    <value>{0} may still be in effect.</value>
+    <comment>SAFETY. Added when a setting could not be taken back. {0}: the setting in English, such as 'Cooler Boost: on'.</comment>
+  </data>
 </root>

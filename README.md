@@ -67,7 +67,7 @@ issue reads the same for everyone. To correct a translation, see "Translations" 
 |---|---|---|---|---|
 | MSI P65 Creator 9SE | `16Q4EMS2.107` | WMI1 | yes | yes |
 | MSI P65 Creator 9SE, other firmware (`16Q4EMS2.1xx`) | | WMI1 | yes, unverified | no |
-| MSI laptops with WMI1 that msi-ec lists (61 firmware families, mostly Intel 10th gen and older) | | WMI1 | yes, unverified | [experimental](#experimental-control-on-listed-laptops): performance mode, fan mode |
+| MSI laptops with WMI1 that msi-ec lists (61 firmware families, mostly Intel 10th gen and older) | | WMI1 | yes, unverified | [experimental](#experimental-control-on-listed-laptops): performance mode, fan mode, fan speeds; with PawnIO also Cooler Boost and the charge limit |
 | Other MSI laptops with WMI1 | | WMI1 | yes, unverified | no |
 | MSI laptops with WMI2 that msi-ec or GhostDeck list (141 firmware families) | | WMI2 | experimental, a few values; [help check them](#wmi2-testers-wanted) | [experimental](#experimental-control-on-listed-laptops) |
 | Other MSI laptops with WMI2 (mostly Intel 11th gen and newer) | | WMI2 | experimental, a few values | no |
@@ -96,8 +96,8 @@ software such as MSI Center is running, because it may undo settings.
 - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
 - Administrator rights (the app asks through UAC)
 - [PawnIO](https://pawnio.eu) (`winget install namazso.PawnIO`), only for Cooler Boost and the
-  charge limit on the P65. Without it M-Tool still opens and hides those two. On other laptops
-  M-Tool reads through MSI's WMI alone.
+  charge limit on the P65 and on [listed WMI1 laptops](#experimental-control-on-listed-laptops).
+  Without it M-Tool still opens and hides those two. Every other laptop is read through MSI's WMI alone.
 
 ## Download
 
@@ -159,7 +159,8 @@ It is on from the start, without a question. What it can change:
 - on WMI2 laptops: Cooler Boost, the performance mode (the three standard modes), the fan mode
   (**Auto** or **Silent**) and the charge limit from 50 to 100 %;
 - on WMI1 laptops: the performance mode (with **Turbo** where the laptop has it) and the fan mode
-  (**Auto**, and **Silent** where the laptop has it);
+  (**Auto**, and **Silent** where the laptop has it). With [PawnIO](https://pawnio.eu) installed also
+  Cooler Boost and, where the laptop has one, the charge limit from 50 to 100 %;
 - on both: the fan speeds. **Edit curves** next to the fan mode opens the laptop's own curve. You
   change the seven speeds; the temperatures stay the laptop's own. A laptop known to have one fan shows
   one curve. M-Tool refuses a curve below 50 % at 75 °C or below 80 % at 90 °C. **Factory** puts back the speeds
@@ -179,6 +180,10 @@ How it writes:
   not after sleep, not when the power source changes.
 - M-Tool checks each value first and reads it back. Before the first change of a session it writes a
   value the laptop already holds, to see that writing works.
+- On WMI1 laptops Cooler Boost and the charge limit need the EC's raw port. M-Tool uses it only when you
+  change one of the two, so both show as unknown until then. It compares the fan tables and modes before and after. If the port
+  changed anything else, M-Tool puts the laptop's own speeds and modes back and uses neither the
+  port nor any other write until it is started again. A changed temperature step is not written back: M-Tool sets the fan mode to auto and tells you.
 - If a write does not hold, M-Tool writes the old value back and stops writing until it is started
   again.
 - Before the first change it saves the values the laptop held. **Back to before M-Tool** writes
@@ -345,8 +350,8 @@ with **Send EC data** is how a new model gets added.
 
 On the P65, yes: M-Tool sets it between 50 and 100 % and the laptop keeps it across sleep and
 restarts. It needs [PawnIO](https://pawnio.eu), because MSI's WMI interface has no field for the
-charge limit. On a listed WMI2 laptop, experimental control sets it between 50
-and 100 % too, without PawnIO.
+charge limit. On a listed laptop, experimental control sets it between 50 and 100 % too: on WMI1 with
+PawnIO, on WMI2 without it.
 
 ### Is there a G-Helper for MSI laptops?
 
