@@ -17,9 +17,13 @@ namespace MTool.Core.Ec;
 /// <param name="SingleFan">The list says this laptop has one fan: no curve is ever written to its second fan table.</param>
 /// <param name="PortPreState">Where a port register from before M-Tool lives (<see cref="PreStateStore.ForWmi1Port"/>).</param>
 /// <param name="PortAvailable">The raw port is open: those two can be written.</param>
+/// <param name="Traced">
+/// Told what every change wrote, once it is over, on the EC worker's thread: the record for "Send EC data". It changes no
+/// write and its failure is only logged.
+/// </param>
 public sealed record Wmi1GatewaySetup(
     FirmwareInfo Firmware, Wmi1Group Group, PreStateStore PreState, PreStateStore FanPreState, Func<DateTimeOffset>? Now = null, bool SingleFan = false,
-    Func<byte, PreStateStore>? PortPreState = null, bool PortAvailable = false);
+    Func<byte, PreStateStore>? PortPreState = null, bool PortAvailable = false, Action<EcWriteTrace>? Traced = null);
 
 /// <summary>One experimental setting on a WMI1 laptop.</summary>
 public abstract record Wmi1Change
@@ -220,12 +224,42 @@ public sealed partial class EcGateway
         IReadOnlyList<RegisterWrite> plan, IReadOnlyList<RegisterWrite> writes)
     {
         SafeLog(log => log.Info($"WRITE-WMI1 {what}: {string.Join(' ', writes)} (experimental, {setup.Firmware.Version}, was {Shown(before)})"));
+        var trace = new EcWriteTracer(before, plan);
+        try
+        {
+            return Wmi1WriteTraced(ec, setup, what, before, plan, writes, trace);
+        }
+        finally
+        {
+            Report(setup, trace);
+        }
+    }
+
+    private WriteOutcome Wmi1WriteTraced(
+        IEcWritableRegisters ec, Wmi1GatewaySetup setup, string what, IReadOnlyDictionary<byte, byte> before,
+        IReadOnlyList<RegisterWrite> plan, IReadOnlyList<RegisterWrite> writes, EcWriteTracer trace)
+    {
+        var current = writes[0];
+        bool Holds(RegisterWrite write, Func<bool> check)
+        {
+            current = write;
+            return check();
+        }
+
+        bool Written(RegisterWrite write)
+        {
+            trace.Mark(write, EcReadBack.Failed); // until it has read back
+            var held = Holds(write, () => WriteVerified(ec, write));
+            trace.Mark(write, held ? EcReadBack.Ok : EcReadBack.Differs);
+            return held;
+        }
+
         try
         {
             if (!_wmi1WritePathTested)
             {
                 var test = Wmi1WriteRules.WritePathTest(before);
-                if (!WriteVerified(ec, test))
+                if (!Written(test))
                 {
                     return Wmi1Fail(ec, setup, what, before, plan, Say(nameof(CoreStrings.Write_ReadBackDiffers), test), exception: null);
                 }
@@ -235,14 +269,16 @@ public sealed partial class EcGateway
             }
 
             // Read once more at the end: MSI's software may set a value back right after the write.
-            var failed = writes.FirstOrDefault(w => !WriteVerified(ec, w)) ?? plan.FirstOrDefault(w => ec.Read(w.Register) != w.Value);
+            var failed = writes.FirstOrDefault(w => !Written(w)) ?? plan.FirstOrDefault(w => !Holds(w, () => ec.Read(w.Register) == w.Value));
             if (failed is not null)
             {
+                trace.Lose(failed, EcReadBack.Differs);
                 return Wmi1Fail(ec, setup, what, before, plan, Say(nameof(CoreStrings.Write_ReadBackDiffers), failed), exception: null);
             }
         }
         catch (Exception ex)
         {
+            trace.Lose(current, EcReadBack.Failed);
             return Wmi1Fail(ec, setup, what, before, plan, ex.ForUserAndLog(), ex);
         }
 
@@ -374,6 +410,24 @@ public sealed partial class EcGateway
         {
             SafeLog(log => log.Error("Could not save the laptop's own fan table; the curve was refused", ex));
             return false;
+        }
+    }
+
+    /// <summary>After the write and any recovery. The record may not disturb either, whatever happens in it.</summary>
+    private void Report(Wmi1GatewaySetup setup, EcWriteTracer trace)
+    {
+        if (trace.IsEmpty)
+        {
+            return;
+        }
+
+        try
+        {
+            setup.Traced?.Invoke(trace.Result());
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            SafeLog(log => log.Error("The session's record of experimental writes could not take this one", ex));
         }
     }
 

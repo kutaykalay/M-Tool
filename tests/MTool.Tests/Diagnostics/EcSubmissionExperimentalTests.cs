@@ -28,23 +28,23 @@ public sealed class EcSubmissionExperimentalTests
         Section.Failed<EcReadout>("not read: M-Tool reads the EC only through WMI1 so far"),
         Experimental: experimental);
 
-    private static ExperimentalSession Session(params Wmi2FeatureFeedback[] feedback) => new(
+    private static ExperimentalSession Session(params ExperimentalFeedback[] feedback) => new(
         Firmware,
-        new Wmi2Status(0x02, 0xC1, 0x0D, 0xE4),
-        LayoutVerified: true,
+        ExperimentalLayout.Of(Wmi2LayoutCheck.Check(new Wmi2Status(0x02, 0xC1, 0x0D, 0xE4))),
         [
-            new Wmi2WriteRecord(Wmi2Feature.PerformanceMode, 0xC1, 0xC1, Wmi2ReadBack.Ok),
-            new Wmi2WriteRecord(Wmi2Feature.CoolerBoost, 0x02, 0x82, Wmi2ReadBack.Ok),
-            new Wmi2WriteRecord(Wmi2Feature.PerformanceMode, 0xC1, 0xC4, Wmi2ReadBack.Differs),
-            new Wmi2WriteRecord(Wmi2Feature.ChargeLimit, 0xE4, 0xD0, Wmi2ReadBack.Failed),
+            new ExperimentalWriteRecord(ExperimentalFeature.PerformanceMode, 0xC1, 0xC1, EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.CoolerBoost, 0x02, 0x82, EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.PerformanceMode, 0xC1, 0xC4, EcReadBack.Differs),
+            new ExperimentalSpeedsRecord(ExperimentalFan.Cpu, "38 43 48 54 60 70 85", "0 30 50 60 70 80 100", EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.ChargeLimit, 0xE4, 0xD0, EcReadBack.Failed),
         ],
         feedback);
 
-    private static readonly Wmi2FeatureFeedback[] SampleAnswers =
+    private static readonly ExperimentalFeedback[] SampleAnswers =
     [
-        new(Wmi2Feature.CoolerBoost, Wmi2FeatureAnswer.Worked),
-        new(Wmi2Feature.PerformanceMode, Wmi2FeatureAnswer.NotWorked),
-        new(Wmi2Feature.ChargeLimit, Wmi2FeatureAnswer.NotTried),
+        new(ExperimentalFeature.CoolerBoost, ExperimentalAnswer.Worked),
+        new(ExperimentalFeature.PerformanceMode, ExperimentalAnswer.NotWorked),
+        new(ExperimentalFeature.ChargeLimit, ExperimentalAnswer.NotTried),
     ];
 
     private static string Json(ExperimentalSession? session) => EcSubmission.ToJson(Input(session), []);
@@ -54,9 +54,38 @@ public sealed class EcSubmissionExperimentalTests
     [Fact]
     public void The_payload_is_byte_for_byte_the_experimental_contract_sample()
     {
-        var sample = File.ReadAllText(Path.Combine(RepoFiles.Root, "tests", "MTool.Tests", "Contracts", "ec-submission-v3-experimental.sample.json"));
+        var sample = File.ReadAllText(Path.Combine(RepoFiles.Root, "tests", "MTool.Tests", "Contracts", "ec-submission-v4-experimental.sample.json"));
 
         Json(Session(SampleAnswers)).Should().Be(sample.ReplaceLineEndings("\n").TrimEnd('\n'));
+    }
+
+    /// <summary>A WMI1 laptop's block: its own two layout registers, both fans' speeds, and the port's two because the owner changed them.</summary>
+    [Fact]
+    public void The_WMI1_payload_is_byte_for_byte_the_contract_sample()
+    {
+        var sample = File.ReadAllText(Path.Combine(RepoFiles.Root, "tests", "MTool.Tests", "Contracts", "ec-submission-v4-wmi1-experimental.sample.json"));
+        const string was = "38 43 48 54 60 70 85", now = "0 30 50 60 70 80 100";
+        var session = new ExperimentalSession(
+            "16R5EMS1.102",
+            ExperimentalLayout.OfWmi1(new Dictionary<byte, byte> { [0xF2] = 0xC1, [0xF4] = 0x1D, [0x98] = 0x02 }),
+            [
+                new ExperimentalWriteRecord(ExperimentalFeature.PerformanceMode, 0xC1, 0xC1, EcReadBack.Ok),
+                new ExperimentalWriteRecord(ExperimentalFeature.PerformanceMode, 0xC1, 0xC4, EcReadBack.Ok),
+                new ExperimentalSpeedsRecord(ExperimentalFan.Cpu, was, now, EcReadBack.Ok),
+                new ExperimentalSpeedsRecord(ExperimentalFan.Gpu, was, now, EcReadBack.Ok),
+                new ExperimentalWriteRecord(ExperimentalFeature.FanMode, 0x1D, 0x8D, EcReadBack.Ok),
+                new ExperimentalWriteRecord(ExperimentalFeature.CoolerBoost, 0x02, 0x82, EcReadBack.Ok),
+                new ExperimentalWriteRecord(ExperimentalFeature.ChargeLimit, 0xD0, 0xBC, EcReadBack.Differs),
+            ],
+            [
+                new(ExperimentalFeature.PerformanceMode, ExperimentalAnswer.Worked),
+                new(ExperimentalFeature.FanSpeeds, ExperimentalAnswer.Worked),
+                new(ExperimentalFeature.ChargeLimit, ExperimentalAnswer.NotWorked),
+            ],
+            ExactFirmware: false);
+
+        EcSubmission.ToJson(EcSubmissionTests.SampleInput() with { Experimental = session }, [])
+            .Should().Be(sample.ReplaceLineEndings("\n").TrimEnd('\n'));
     }
 
     [Fact]
@@ -70,7 +99,7 @@ public sealed class EcSubmissionExperimentalTests
         var block = root.GetProperty("experimental");
 
         root.EnumerateObject().Last().Name.Should().Be("experimental");
-        block.EnumerateObject().Select(p => p.Name).Should().Equal("firmware", "match", "layoutCheck", "writes", "feedback");
+        block.EnumerateObject().Select(p => p.Name).Should().Equal("interface", "firmware", "match", "layoutCheck", "writes", "feedback");
         block.GetProperty("layoutCheck").GetProperty("bytes").EnumerateObject().Select(p => p.Name).Should().Equal("0xD2", "0xD4", "0xD7", "0x98");
         block.GetProperty("writes")[0].EnumerateObject().Select(p => p.Name).Should().Equal("feature", "before", "after", "readBack");
         block.GetProperty("feedback")[0].EnumerateObject().Select(p => p.Name).Should().Equal("feature", "user");
@@ -85,7 +114,7 @@ public sealed class EcSubmissionExperimentalTests
     [Fact]
     public void A_layout_that_did_not_fit_is_failed_with_its_raw_bytes()
     {
-        var session = Session() with { LayoutStatus = new Wmi2Status(0x02, 0x00, 0x0D, 0xE4), LayoutVerified = false };
+        var session = Session() with { Layout = ExperimentalLayout.Of(Wmi2LayoutCheck.Check(new Wmi2Status(0x02, 0x00, 0x0D, 0xE4))) };
 
         var layout = Block(Json(session)).GetProperty("layoutCheck");
 
@@ -149,10 +178,10 @@ public sealed class EcSubmissionExperimentalTests
     }
 
     [Fact]
-    public void Twenty_writes_and_four_answers_fit_the_size_limit()
+    public void Twenty_writes_and_every_answer_fit_the_size_limit()
     {
-        var writes = Enumerable.Repeat(new Wmi2WriteRecord(Wmi2Feature.ChargeLimit, 0xE4, 0xD0, Wmi2ReadBack.Differs), Wmi2WriteJournal.MaxWrites).ToList();
-        var answers = Enum.GetValues<Wmi2Feature>().Select(f => new Wmi2FeatureFeedback(f, Wmi2FeatureAnswer.NotWorked)).ToList();
+        var writes = Enumerable.Repeat(new ExperimentalSpeedsRecord(ExperimentalFan.Cpu, "100 100 100 100 100 100 100", "100 100 100 100 100 100 100", EcReadBack.Differs), ExperimentalWriteJournal.MaxWrites).ToList();
+        var answers = Enum.GetValues<ExperimentalFeature>().Select(f => new ExperimentalFeedback(f, ExperimentalAnswer.NotWorked)).ToList();
 
         var json = Json(Session() with { Writes = writes, Feedback = answers });
 

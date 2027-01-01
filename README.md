@@ -286,8 +286,9 @@ Sent:
 - the EC firmware version and date, the matching record, and the register numbers and values of
   the WMI1 fields M-Tool could read (live sensor values included);
 - on a WMI2 laptop, only if you said Yes: the raw `Get_*` answers;
-- if experimental control wrote in this session: the firmware, the four bytes the layout check
-  read, each write (the byte before, the byte written, whether it read back; at most 20), and
+- if experimental control wrote in this session, on a WMI1 or a WMI2 laptop: the firmware, the bytes
+  the layout check read (two on WMI1, four on WMI2), each write (what was there before, what was
+  written, whether it read back; for a fan curve the seven speeds of each fan; at most 20), and
   your answer for each switch you changed (**Worked**, **Didn't work** or **Didn't check**; a
   question you skip sends nothing). M-Tool keeps this record in memory only, and it is gone once
   M-Tool closes;
@@ -308,7 +309,7 @@ Not sent:
 Your IP address reaches Cloudflare, which hosts the server. The server does not store it. It keeps
 a hash of it for one minute, only to limit how often data is sent: 3 times a minute per address and
 100 records a day in total. Data already received for the same model, firmware and BIOS is not
-stored again.
+stored again, unless your answers or the experimental results in it are new.
 
 Received data is only a hint. Nothing becomes a model record automatically: every submission is
 labelled `unverified`, and writing on a new model needs its owner to test each write step by step

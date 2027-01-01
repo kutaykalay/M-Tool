@@ -60,7 +60,7 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
     private readonly WmiInterface? _detected;
     private readonly Wmi2FirmwareList? _list;
     private readonly string _preStatePath;
-    private readonly Wmi2WriteJournal _journal;
+    private readonly ExperimentalWriteJournal _journal;
     private readonly CancellationTokenSource _closing = new();
     private bool _autoOpenTried; // control opens by itself at most once per reading, so a failure does not loop
     private Wmi2WriteOutcome? _shownOutcome; // the last write or test shown
@@ -73,7 +73,7 @@ internal sealed partial class Wmi2ControlsViewModel : ObservableObject, IDisposa
     public Wmi2ControlsViewModel(
         Wmi2LiveViewModel live, Func<string, CancellationToken, Task<Wmi2ControlOpening>> openControl, IConfirm confirm,
         IExperimentalSwitch experimental, IAppLog log, WmiInterface? detected, Wmi2FirmwareList? list, string preStatePath,
-        Wmi2WriteJournal journal)
+        ExperimentalWriteJournal journal)
     {
         (_live, _openControl, _confirm, _switch, _log) = (live, openControl, confirm, experimental, log);
         (_detected, _list, _preStatePath, _journal) = (detected, list, preStatePath, journal);

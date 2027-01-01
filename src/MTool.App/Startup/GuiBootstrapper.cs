@@ -104,7 +104,9 @@ internal sealed class GuiBootstrapper : IDisposable
         EcSession session, PowerStateCoordinator coordinator,
         AutoReapplyOptions reapplyOptions, Stack<(string Name, Action Dispose)> teardown)
     {
-        var (control, firmware, lockReason) = await CreateControlAsync(session, settings.Settings, log);
+        // What experimental control writes in this session, for "Send EC data" only; in memory, never on disk.
+        var journal = new ExperimentalWriteJournal();
+        var (control, firmware, lockReason) = await CreateControlAsync(session, settings.Settings, log, journal);
         var experimental = control is IExperimentalControl;
         var service = new ProfileService(control, catalog, settings.Store, settings.Settings, log);
 
@@ -204,7 +206,8 @@ internal sealed class GuiBootstrapper : IDisposable
         var stopSubmission = new CancellationTokenSource();
         teardown.Push(("EC data submission", () => StopSubmissions(stopSubmission, submissions)));
         var report = new ReportViewModel(
-            new ReportService(new LiveReportSources(log), log, AppPaths.Reports, AppVersion, ReportService.CurrentUserWords()),
+            new ReportService(
+                new LiveReportSources(log), log, AppPaths.Reports, AppVersion, ReportService.CurrentUserWords(), journal: journal),
             new DialogConfirm(() => window, theme), new DialogPreview(() => window, theme), submissions, new ShellLauncher(log),
             viewModel.Status, tray, log, stop: stopSubmission.Token);
         settingsWindow = CreateSettingsWindow(viewModel, signInStart, service, control, tray, ui, theme, log, teardown, out var updates);
@@ -227,13 +230,14 @@ internal sealed class GuiBootstrapper : IDisposable
 
     /// <summary>The P65's control, or experimental control on a listed WMI1 laptop. Only one gateway is ever built.</summary>
     private static async Task<(IP65Control Control, FirmwareInfo? Firmware, string? LockReason)> CreateControlAsync(
-        EcSession session, AppSettings settings, IAppLog log)
+        EcSession session, AppSettings settings, IAppLog log, ExperimentalWriteJournal journal)
     {
         if (session.Experimental is { } model)
         {
             var gateway = new EcGateway(session.Worker, new Wmi1GatewaySetup(
                 model.Firmware, model.Group, PreStateStore.ForWmi1(AppPaths.Root), PreStateStore.ForWmi1Fans(AppPaths.Root), SingleFan: model.SingleFan,
-                PortPreState: register => PreStateStore.ForWmi1Port(AppPaths.Root, register), PortAvailable: session.PortAvailable), log);
+                PortPreState: register => PreStateStore.ForWmi1Port(AppPaths.Root, register), PortAvailable: session.PortAvailable,
+                Traced: trace => journal.RecordWmi1(model.Firmware.Version, trace)), log);
             var control = new Wmi1ExperimentalControl(
                 session.Worker, gateway, session.Layout, model.Firmware, session.Match(model.Firmware), model.Confirmed, settings.ExperimentalReadOnly, log);
             return (control, model.Firmware, null);
@@ -461,7 +465,7 @@ internal sealed class GuiBootstrapper : IDisposable
 
         ReportOnlyWindow? window = null;
         // What experimental control writes in this window's session, for "Send EC data" only; in memory, never on disk.
-        var journal = new Wmi2WriteJournal();
+        var journal = new ExperimentalWriteJournal();
         var report = new ReportViewModel(
             new ReportService(
                 new LiveReportSources(log), log, AppPaths.Reports, AppVersion, ReportService.CurrentUserWords(), journal: journal),

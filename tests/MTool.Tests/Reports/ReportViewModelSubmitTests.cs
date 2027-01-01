@@ -37,13 +37,13 @@ public sealed class ReportViewModelSubmitTests : IDisposable
         Directory.Delete(_root, recursive: true);
     }
 
-    private ReportViewModel ViewModel(FakeReportSources sources, CancellationToken stop = default, Wmi2WriteJournal? journal = null) =>
+    private ReportViewModel ViewModel(FakeReportSources sources, CancellationToken stop = default, ExperimentalWriteJournal? journal = null) =>
         new(new ReportService(sources, _log, Path.Combine(_root, "reports"), "0.12.0", ["Kutay"], journal: journal),
             _confirm, _preview, _client, new FakeShellLauncher(), _status, _notifier, _log, _time, stop);
 
-    private static Wmi2WriteJournal TwoSwitchesWritten()
+    private static ExperimentalWriteJournal TwoSwitchesWritten()
     {
-        var journal = new Wmi2WriteJournal();
+        var journal = new ExperimentalWriteJournal();
         journal.Opened("15M3EMS1.109", Wmi2LayoutCheck.Check(new Wmi2Status(0x02, 0xC1, 0x0D, 0xE4)));
         journal.Record(new Wmi2WriteOutcome(WriteStatus.Applied, 0x98, 0x02, new RegisterWrite(0x98, 0x82)));
         journal.Record(new Wmi2WriteOutcome(WriteStatus.Applied, 0xD7, 0xE4, new RegisterWrite(0xD7, 0xD0)));
@@ -53,16 +53,16 @@ public sealed class ReportViewModelSubmitTests : IDisposable
     [Fact]
     public async Task After_experimental_writes_the_preview_asks_per_switch_and_sends_the_answers_it_showed_last()
     {
-        _preview.AnswerSteps.Add([new Wmi2FeatureFeedback(Wmi2Feature.ChargeLimit, Wmi2FeatureAnswer.NotWorked)]);
+        _preview.AnswerSteps.Add([new ExperimentalFeedback(ExperimentalFeature.ChargeLimit, ExperimentalAnswer.NotWorked)]);
         _preview.AnswerSteps.Add([
-            new Wmi2FeatureFeedback(Wmi2Feature.ChargeLimit, Wmi2FeatureAnswer.NotWorked),
-            new Wmi2FeatureFeedback(Wmi2Feature.CoolerBoost, Wmi2FeatureAnswer.Worked),
+            new ExperimentalFeedback(ExperimentalFeature.ChargeLimit, ExperimentalAnswer.NotWorked),
+            new ExperimentalFeedback(ExperimentalFeature.CoolerBoost, ExperimentalAnswer.Worked),
         ]);
         var vm = ViewModel(new FakeReportSources { Wmi = WmiInterface.Wmi2 }, journal: TwoSwitchesWritten());
 
         await Run(vm.SendEcDataCommand);
 
-        _preview.Asked.Should().ContainSingle().Which.Should().Equal(Wmi2Feature.CoolerBoost, Wmi2Feature.ChargeLimit);
+        _preview.Asked.Should().ContainSingle().Which.Should().Equal(ExperimentalFeature.CoolerBoost, ExperimentalFeature.ChargeLimit);
         var last = _preview.Shown[^1];
         last.Should().Contain("\"user\": \"worked\"").And.Contain("\"user\": \"not_worked\"");
         _http.Requests.Should().ContainSingle().Which.Body.Should().Equal(Encoding.UTF8.GetBytes(last));

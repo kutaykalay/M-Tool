@@ -64,12 +64,11 @@ Before you start, close MSI Center and any other fan or EC tool, and keep the la
    - the fan mode: **Auto**, **Silent**, **Auto**.
 5. Choose **Back to before M-Tool**, then put the laptop to sleep and wake it. Do the values stay as
    they were? M-Tool does not apply anything again by itself.
-6. On a WMI2 laptop, before you close M-Tool, choose **Send EC data** in the window M-Tool opens. The preview lists
-   each write of this session (the byte before, the byte written, and whether it read back) and
+6. Before you close M-Tool, choose **Send EC data** in the tray menu, or in the window M-Tool opens on a WMI2
+   laptop. The preview lists each write of this session (what was there before, what was written, and whether it read back) and
    asks, for each switch you changed, **Worked**, **Didn't work** or **Didn't check**. Your answers
    appear in the text; a question you skip sends nothing. M-Tool keeps the record in memory only,
-   and it is gone once M-Tool closes. On a WMI1 laptop, write what worked in a
-   [GitHub issue](https://github.com/kutaykalay/M-Tool/issues) with the model and the firmware.
+   and it is gone once M-Tool closes.
 
 When an owner reports that the controls work, the family goes into the list's `confirmed` part with
 the number of that report, and M-Tool stops calling that model experimental.

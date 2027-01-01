@@ -2,6 +2,7 @@ using System.Text.Json;
 using MTool.Core.Device;
 using MTool.Core.Device.Config;
 using MTool.Core.Diagnostics;
+using MTool.Core.Ec;
 
 namespace MTool.Tests.Diagnostics;
 
@@ -24,11 +25,10 @@ public sealed class SubmissionDraftTests
 
     private static ExperimentalSession Session() => new(
         "15M3EMS1.109",
-        new Wmi2Status(0x02, 0xC1, 0x0D, 0xE4),
-        LayoutVerified: true,
+        ExperimentalLayout.Of(Wmi2LayoutCheck.Check(new Wmi2Status(0x02, 0xC1, 0x0D, 0xE4))),
         [
-            new Wmi2WriteRecord(Wmi2Feature.ChargeLimit, 0xE4, 0xD0, Wmi2ReadBack.Ok),
-            new Wmi2WriteRecord(Wmi2Feature.CoolerBoost, 0x02, 0x82, Wmi2ReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.ChargeLimit, 0xE4, 0xD0, EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.CoolerBoost, 0x02, 0x82, EcReadBack.Ok),
         ],
         []);
 
@@ -48,7 +48,7 @@ public sealed class SubmissionDraftTests
     [Fact]
     public void One_question_per_changed_feature()
     {
-        new SubmissionDraft(Input(Session()), []).Questions.Should().Equal(Wmi2Feature.ChargeLimit, Wmi2Feature.CoolerBoost);
+        new SubmissionDraft(Input(Session()), []).Questions.Should().Equal(ExperimentalFeature.ChargeLimit, ExperimentalFeature.CoolerBoost);
     }
 
     /// <summary>A block that will not be sent must not ask questions whose answers would go nowhere.</summary>
@@ -75,8 +75,8 @@ public sealed class SubmissionDraftTests
         var draft = new SubmissionDraft(Input(Session()), []);
 
         var json = draft.Render([
-            new Wmi2FeatureFeedback(Wmi2Feature.CoolerBoost, Wmi2FeatureAnswer.NotWorked),
-            new Wmi2FeatureFeedback(Wmi2Feature.ChargeLimit, Wmi2FeatureAnswer.Worked),
+            new ExperimentalFeedback(ExperimentalFeature.CoolerBoost, ExperimentalAnswer.NotWorked),
+            new ExperimentalFeedback(ExperimentalFeature.ChargeLimit, ExperimentalAnswer.Worked),
         ]);
 
         Feedback(json).Should().Equal(("charge_limit", "worked"), ("cooler_boost", "not_worked"));
@@ -85,7 +85,7 @@ public sealed class SubmissionDraftTests
     [Fact]
     public void Not_tried_is_its_own_answer()
     {
-        var json = new SubmissionDraft(Input(Session()), []).Render([new Wmi2FeatureFeedback(Wmi2Feature.CoolerBoost, Wmi2FeatureAnswer.NotTried)]);
+        var json = new SubmissionDraft(Input(Session()), []).Render([new ExperimentalFeedback(ExperimentalFeature.CoolerBoost, ExperimentalAnswer.NotTried)]);
 
         Feedback(json).Should().Equal(("cooler_boost", "not_tried"));
     }
@@ -93,7 +93,7 @@ public sealed class SubmissionDraftTests
     [Fact]
     public void An_answer_for_a_feature_that_was_not_asked_about_is_left_out()
     {
-        var json = new SubmissionDraft(Input(Session()), []).Render([new Wmi2FeatureFeedback(Wmi2Feature.FanMode, Wmi2FeatureAnswer.Worked)]);
+        var json = new SubmissionDraft(Input(Session()), []).Render([new ExperimentalFeedback(ExperimentalFeature.FanMode, ExperimentalAnswer.Worked)]);
 
         Feedback(json).Should().BeEmpty();
     }
@@ -104,8 +104,8 @@ public sealed class SubmissionDraftTests
         var draft = new SubmissionDraft(Input(Session()), []);
 
         var render = () => draft.Render([
-            new Wmi2FeatureFeedback(Wmi2Feature.CoolerBoost, Wmi2FeatureAnswer.Worked),
-            new Wmi2FeatureFeedback(Wmi2Feature.CoolerBoost, Wmi2FeatureAnswer.NotWorked),
+            new ExperimentalFeedback(ExperimentalFeature.CoolerBoost, ExperimentalAnswer.Worked),
+            new ExperimentalFeedback(ExperimentalFeature.CoolerBoost, ExperimentalAnswer.NotWorked),
         ]);
 
         render.Should().Throw<ArgumentException>();
@@ -115,7 +115,7 @@ public sealed class SubmissionDraftTests
     public void The_same_answers_give_the_same_bytes()
     {
         var draft = new SubmissionDraft(Input(Session()), []);
-        Wmi2FeatureFeedback[] answers = [new(Wmi2Feature.CoolerBoost, Wmi2FeatureAnswer.Worked)];
+        ExperimentalFeedback[] answers = [new(ExperimentalFeature.CoolerBoost, ExperimentalAnswer.Worked)];
 
         draft.Render(answers).Should().Be(draft.Render(answers));
     }
@@ -123,7 +123,7 @@ public sealed class SubmissionDraftTests
     [Fact]
     public void Answers_given_with_the_session_are_replaced_by_the_preview_answers()
     {
-        var session = Session() with { Feedback = [new Wmi2FeatureFeedback(Wmi2Feature.CoolerBoost, Wmi2FeatureAnswer.Worked)] };
+        var session = Session() with { Feedback = [new ExperimentalFeedback(ExperimentalFeature.CoolerBoost, ExperimentalAnswer.Worked)] };
 
         Feedback(new SubmissionDraft(Input(session), []).Render([])).Should().BeEmpty();
     }

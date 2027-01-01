@@ -131,7 +131,7 @@ public sealed class OwnerCheckTests
     [Fact]
     public void The_schema_is_version_3()
     {
-        Root(EcSubmission.ToJson(Input(), [])).GetProperty("schemaVersion").GetInt32().Should().Be(3);
+        Root(EcSubmission.ToJson(Input(), [])).GetProperty("schemaVersion").GetInt32().Should().Be(4);
     }
 
     [Fact]
@@ -229,9 +229,9 @@ public sealed class OwnerCheckTests
 
     /// <summary>The same bytes the M-Tool-reports Worker pins as its v3 contract.</summary>
     [Fact]
-    public void The_payload_with_answers_is_byte_for_byte_the_v3_contract_sample()
+    public void The_payload_with_answers_is_byte_for_byte_the_contract_sample()
     {
-        var sample = File.ReadAllText(Path.Combine(RepoFiles.Root, "tests", "MTool.Tests", "Contracts", "ec-submission-v3-owner.sample.json"));
+        var sample = File.ReadAllText(Path.Combine(RepoFiles.Root, "tests", "MTool.Tests", "Contracts", "ec-submission-v4-owner.sample.json"));
 
         EcSubmissionTests.SampleJson(new OwnerCheck(OwnerSensorsAnswer.Matches, OwnerModeAnswer.Balanced))
             .Should().Be(sample.ReplaceLineEndings("\n").TrimEnd('\n'));

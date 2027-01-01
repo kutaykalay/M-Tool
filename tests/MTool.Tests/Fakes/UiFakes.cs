@@ -82,10 +82,10 @@ internal sealed class FakeSubmissionPreview : ISubmissionPreview
     public List<string> Shown { get; } = [];
 
     /// <summary>The questions of each draft shown.</summary>
-    public List<IReadOnlyList<Wmi2Feature>> Asked { get; } = [];
+    public List<IReadOnlyList<ExperimentalFeature>> Asked { get; } = [];
 
     /// <summary>The answers after each click of the user; the preview renders again after each.</summary>
-    public List<IReadOnlyList<Wmi2FeatureFeedback>> AnswerSteps { get; } = [];
+    public List<IReadOnlyList<ExperimentalFeedback>> AnswerSteps { get; } = [];
 
     /// <summary>Runs while the preview is open, as the user would see the app.</summary>
     public Action? WhileOpen { get; set; }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "app": {
     "version": "0.12.0-beta.1+abc1234"
   },

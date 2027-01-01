@@ -38,7 +38,7 @@ public sealed class SubmissionDraft
     public bool AsksOwner => Sensors is not null;
 
     /// <summary>One "worked / did not work / did not try" question per switch a write changed; empty when no block is sent.</summary>
-    public IReadOnlyList<Wmi2Feature> Questions { get; }
+    public IReadOnlyList<ExperimentalFeature> Questions { get; }
 
     /// <summary>
     /// The payload with these answers in question order; an unanswered question sends nothing and an answer for a
@@ -46,7 +46,7 @@ public sealed class SubmissionDraft
     /// </summary>
     /// <param name="owner">The owner's answers; ignored when <see cref="AsksOwner"/> is false (nothing was asked).</param>
     /// <exception cref="ArgumentException">Two answers for one feature.</exception>
-    public string Render(IReadOnlyList<Wmi2FeatureFeedback> answers, OwnerCheck? owner = null)
+    public string Render(IReadOnlyList<ExperimentalFeedback> answers, OwnerCheck? owner = null)
     {
         ArgumentNullException.ThrowIfNull(answers);
         if (answers.GroupBy(a => a.Feature).Any(g => g.Count() > 1))
@@ -62,7 +62,7 @@ public sealed class SubmissionDraft
 
         var feedback = Questions
             .Select(feature => answers.FirstOrDefault(a => a.Feature == feature))
-            .OfType<Wmi2FeatureFeedback>()
+            .OfType<ExperimentalFeedback>()
             .ToList()
             .AsReadOnly();
         return EcSubmission.ToJson(_input with { Experimental = session with { Feedback = feedback } }, _privateWords, asked);

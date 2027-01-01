@@ -44,7 +44,7 @@ public sealed partial class Wmi2ControlsViewModelTests : IDisposable
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 10, 26, 18, 0, 0, TimeSpan.Zero));
     private readonly ListLog _log = new();
     private readonly List<string> _openedFor = [];
-    private readonly Wmi2WriteJournal _journal = new();
+    private readonly ExperimentalWriteJournal _journal = new();
     private Func<Wmi2ControlOpening> _opening;
     private int _readOnlyOpens;
     private bool _readOnlyFailsToOpen;

@@ -40,9 +40,14 @@ public static class ExperimentalFanTable
 
     public const int MaxSpeedPercent = 100;
 
+    /// <summary>The CPU fan's speeds, idle first.</summary>
+    public static IReadOnlyList<byte> CpuSpeedRegisters { get; } = Array.AsReadOnly<byte>([.. Range(CpuSpeeds, SpeedCount)]);
+
+    /// <summary>The second fan's speeds, idle first.</summary>
+    public static IReadOnlyList<byte> GpuSpeedRegisters { get; } = Array.AsReadOnly<byte>([.. Range(GpuSpeeds, SpeedCount)]);
+
     /// <summary>Everything that may be written.</summary>
-    public static IReadOnlyList<byte> SpeedRegisters { get; } =
-        Array.AsReadOnly<byte>([.. Range(CpuSpeeds, SpeedCount), .. Range(GpuSpeeds, SpeedCount)]);
+    public static IReadOnlyList<byte> SpeedRegisters { get; } = Array.AsReadOnly<byte>([.. CpuSpeedRegisters, .. GpuSpeedRegisters]);
 
     /// <summary>Both tables as they are read, in register order.</summary>
     public static IReadOnlyList<byte> Registers { get; } = Array.AsReadOnly<byte>(

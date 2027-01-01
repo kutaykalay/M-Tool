@@ -18,7 +18,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel>
                 <TextBlock Text="{x:Static res:Strings.Submit_PreviewNotice}" TextWrapping="Wrap" Margin="0,0,0,12" />
-                <!-- Only after an experimental WMI2 write: one question per switch a write changed; nothing chosen until the user chooses. -->
+                <!-- Only after an experimental write: one question per switch a write changed; nothing chosen until the user chooses. -->
                 <StackPanel Margin="0,0,0,12" Visibility="{Binding HasQuestions, Converter={StaticResource BoolToVisible}}">
                     <TextBlock Text="{x:Static res:Strings.Submit_FeedbackIntro}" TextWrapping="Wrap" Margin="0,0,0,8" />
                     <ItemsControl ItemsSource="{Binding Questions}" Focusable="False">
@@ -35,33 +35,33 @@
                                     <Button Grid.Column="1" Style="{StaticResource Choice}" MinWidth="96" Content="{x:Static res:Strings.Submit_FeedbackWorked}"
                                             ToolTip="{x:Static res:Strings.Submit_FeedbackWorked}"
                                             AutomationProperties.HelpText="{Binding Label}"
-                                            Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:Wmi2FeatureAnswer.Worked}">
+                                            Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:ExperimentalAnswer.Worked}">
                                         <Button.Tag>
                                             <MultiBinding Converter="{StaticResource Equal}">
                                                 <Binding Path="Answer" />
-                                                <Binding Source="{x:Static diag:Wmi2FeatureAnswer.Worked}" />
+                                                <Binding Source="{x:Static diag:ExperimentalAnswer.Worked}" />
                                             </MultiBinding>
                                         </Button.Tag>
                                     </Button>
                                     <Button Grid.Column="2" Style="{StaticResource Choice}" MinWidth="96" Content="{x:Static res:Strings.Submit_FeedbackNotWorked}"
                                             ToolTip="{x:Static res:Strings.Submit_FeedbackNotWorked}"
                                             AutomationProperties.HelpText="{Binding Label}"
-                                            Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:Wmi2FeatureAnswer.NotWorked}">
+                                            Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:ExperimentalAnswer.NotWorked}">
                                         <Button.Tag>
                                             <MultiBinding Converter="{StaticResource Equal}">
                                                 <Binding Path="Answer" />
-                                                <Binding Source="{x:Static diag:Wmi2FeatureAnswer.NotWorked}" />
+                                                <Binding Source="{x:Static diag:ExperimentalAnswer.NotWorked}" />
                                             </MultiBinding>
                                         </Button.Tag>
                                     </Button>
                                     <Button Grid.Column="3" Style="{StaticResource Choice}" MinWidth="96" Margin="0" Content="{x:Static res:Strings.Submit_FeedbackNotTried}"
                                             ToolTip="{x:Static res:Strings.Submit_FeedbackNotTried}"
                                             AutomationProperties.HelpText="{Binding Label}"
-                                            Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:Wmi2FeatureAnswer.NotTried}">
+                                            Command="{Binding ChooseCommand}" CommandParameter="{x:Static diag:ExperimentalAnswer.NotTried}">
                                         <Button.Tag>
                                             <MultiBinding Converter="{StaticResource Equal}">
                                                 <Binding Path="Answer" />
-                                                <Binding Source="{x:Static diag:Wmi2FeatureAnswer.NotTried}" />
+                                                <Binding Source="{x:Static diag:ExperimentalAnswer.NotTried}" />
                                             </MultiBinding>
                                         </Button.Tag>
                                     </Button>

@@ -9,15 +9,15 @@ using MTool.Core.Ec;
 namespace MTool.Core.Diagnostics;
 
 /// <summary>
-/// What "Send EC data" sends: the report's read-only data as JSON (schema version 3), written once so
+/// What "Send EC data" sends: the report's read-only data as JSON (schema version 4), written once so
 /// the preview and the request body are the same bytes. The server checks the same schema
-/// (<c>tests/MTool.Tests/Contracts/ec-submission-v3*.sample.json</c> are the contract).
+/// (<c>tests/MTool.Tests/Contracts/ec-submission-v4*.sample.json</c> are the contract).
 /// What it leaves out on purpose: the DSDT, the time, the language, any error message or path, and
 /// every name of the user or the computer. A part that could not be read is a fixed code, never text.
 /// </summary>
 public static class EcSubmission
 {
-    public const int SchemaVersion = 3;
+    public const int SchemaVersion = 4;
 
     /// <summary>The server refuses larger bodies; M-Tool does not send them.</summary>
     public const int MaxBytes = 32 * 1024;
@@ -189,7 +189,7 @@ public static class EcSubmission
     }
 
     /// <summary>
-    /// Only after an experimental write (plan asama15 15a-2). The server takes a firmware of exactly 12 characters: any other, or one the cleaning had to change (a
+    /// Only after an experimental write (plans asama15 15a-2, asama17 17d). The server takes a firmware of exactly 12 characters: any other, or one the cleaning had to change (a
     /// private name masked to the same length), leaves the whole block out rather than have the whole submission refused.
     /// </summary>
     private static void WriteExperimental(Utf8JsonWriter json, ExperimentalSession? session, Cleaner text)
@@ -200,29 +200,29 @@ public static class EcSubmission
         }
 
         json.WriteStartObject("experimental");
+        json.WriteString("interface", session.Layout.Interface == WmiInterface.Wmi1 ? "WMI1" : "WMI2");
         json.WriteString("firmware", firmware);
         json.WriteString("match", session.ExactFirmware ? "exact" : "family");
         json.WriteStartObject("layoutCheck");
-        json.WriteString("status", session.LayoutVerified ? "ok" : "failed");
+        json.WriteString("status", session.Layout.Verified ? "ok" : "failed");
         json.WriteStartObject("bytes");
-        var status = session.LayoutStatus;
-        json.WriteString(Hex(Wmi2WriteCeiling.PerformanceRegister), Hex(status.PerformanceRaw));
-        json.WriteString(Hex(Wmi2WriteCeiling.FanModeRegister), Hex(status.FanModeRaw));
-        json.WriteString(Hex(Wmi2WriteCeiling.ChargeLimitRegister), Hex(status.ChargeRaw));
-        json.WriteString(Hex(Wmi2WriteCeiling.CoolerBoostRegister), Hex(status.CoolerBoostRaw));
+        foreach (var layoutByte in session.Layout.Bytes)
+        {
+            json.WriteString(Hex(layoutByte.Register), Hex(layoutByte.Value));
+        }
+
         json.WriteEndObject();
         json.WriteEndObject();
         json.WriteStartArray("writes");
-        foreach (var write in session.Writes.TakeLast(Wmi2WriteJournal.MaxWrites))
+        foreach (var write in session.Writes.TakeLast(ExperimentalWriteJournal.MaxWrites))
         {
             json.WriteStartObject();
             json.WriteString("feature", FeatureName(write.Feature));
-            json.WriteString("before", Hex(write.Before));
-            json.WriteString("after", Hex(write.After));
+            WriteChange(json, write);
             json.WriteString("readBack", write.ReadBack switch
             {
-                Wmi2ReadBack.Ok => "ok",
-                Wmi2ReadBack.Differs => "differs",
+                EcReadBack.Ok => "ok",
+                EcReadBack.Differs => "differs",
                 _ => "failed",
             });
             json.WriteEndObject();
@@ -236,8 +236,8 @@ public static class EcSubmission
             json.WriteString("feature", FeatureName(answer.Feature));
             json.WriteString("user", answer.Answer switch
             {
-                Wmi2FeatureAnswer.Worked => "worked",
-                Wmi2FeatureAnswer.NotWorked => "not_worked",
+                ExperimentalAnswer.Worked => "worked",
+                ExperimentalAnswer.NotWorked => "not_worked",
                 _ => "not_tried",
             });
             json.WriteEndObject();
@@ -247,7 +247,25 @@ public static class EcSubmission
         json.WriteEndObject();
     }
 
-    /// <summary>Schema 3 (plan asama16 16c): only the answers chosen, as fixed words.</summary>
+    private static void WriteChange(Utf8JsonWriter json, ExperimentalWrite write)
+    {
+        switch (write)
+        {
+            case ExperimentalWriteRecord single:
+                json.WriteString("before", Hex(single.Before));
+                json.WriteString("after", Hex(single.After));
+                break;
+            case ExperimentalSpeedsRecord speeds:
+                json.WriteString("fan", speeds.Fan == ExperimentalFan.Cpu ? "cpu" : "gpu");
+                json.WriteString("before", speeds.Before);
+                json.WriteString("after", speeds.After);
+                break;
+            default:
+                throw new InvalidOperationException($"No contract form for {write.GetType().Name}.");
+        }
+    }
+
+    /// <summary>From schema 3 on (plan asama16 16c): only the answers chosen, as fixed words.</summary>
     private static void WriteOwnerCheck(Utf8JsonWriter json, OwnerCheck? owner)
     {
         if (owner is null || owner.IsEmpty)
@@ -292,11 +310,12 @@ public static class EcSubmission
             ? firmware
             : null;
 
-    private static string FeatureName(Wmi2Feature feature) => feature switch
+    private static string FeatureName(ExperimentalFeature feature) => feature switch
     {
-        Wmi2Feature.CoolerBoost => "cooler_boost",
-        Wmi2Feature.PerformanceMode => "performance_mode",
-        Wmi2Feature.ChargeLimit => "charge_limit",
+        ExperimentalFeature.CoolerBoost => "cooler_boost",
+        ExperimentalFeature.PerformanceMode => "performance_mode",
+        ExperimentalFeature.ChargeLimit => "charge_limit",
+        ExperimentalFeature.FanSpeeds => "fan_speeds",
         _ => "fan_mode",
     };
 

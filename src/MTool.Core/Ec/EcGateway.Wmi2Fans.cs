@@ -174,14 +174,18 @@ public sealed partial class EcGateway
     {
         SafeLog(log => log.Info($"WRITE-WMI2 fan speeds: {string.Join(' ', writes)} (experimental, {setup.Firmware?.Version}, was {Shown(before)})"));
         var current = writes[0];
+        var trace = new EcWriteTracer(before, plan);
         try
         {
             foreach (var write in writes)
             {
                 current = write;
-                if (Wmi2WriteVerified(ec, setup, write, FanBytePlanner(write)) is { } problem)
+                trace.Mark(write, EcReadBack.Failed); // until it has read back
+                var problem = Wmi2WriteVerified(ec, setup, write, FanBytePlanner(write));
+                trace.Mark(write, problem is null ? EcReadBack.Ok : EcReadBack.Differs);
+                if (problem is { } failed)
                 {
-                    return Wmi2FanFail(ec, setup, before, plan, write, problem, error: null);
+                    return Wmi2FanFail(ec, setup, before, plan, write, failed, error: null) with { Trace = trace.Result() };
                 }
             }
 
@@ -191,17 +195,19 @@ public sealed partial class EcGateway
                 current = write;
                 if (ec.Read(write.Register) != write.Value)
                 {
-                    return Wmi2FanFail(ec, setup, before, plan, write, Wmi2GatewayProblem.ReadBackDiffers, error: null);
+                    trace.Lose(write, EcReadBack.Differs);
+                    return Wmi2FanFail(ec, setup, before, plan, write, Wmi2GatewayProblem.ReadBackDiffers, error: null) with { Trace = trace.Result() };
                 }
             }
         }
         catch (Exception ex)
         {
-            return Wmi2FanFail(ec, setup, before, plan, current, Wmi2GatewayProblem.WriteFailed, ex);
+            trace.Lose(current, EcReadBack.Failed);
+            return Wmi2FanFail(ec, setup, before, plan, current, Wmi2GatewayProblem.WriteFailed, ex) with { Trace = trace.Result() };
         }
 
         SafeLog(log => log.Info("WMI2 fan speeds: applied and verified."));
-        return FanOutcome(WriteStatus.Applied, writes[0], before);
+        return FanOutcome(WriteStatus.Applied, writes[0], before) with { Trace = trace.Result() };
     }
 
     /// <summary>Locks first, then the old speeds and the old mode; when one of them cannot be written, auto, where the laptop runs the fan.</summary>

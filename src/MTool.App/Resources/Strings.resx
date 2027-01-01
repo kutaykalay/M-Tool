@@ -566,7 +566,7 @@
   </data>
   <data name="Submit_FeedbackIntro" xml:space="preserve">
     <value>You changed these with experimental control. Did each one do what it says? Your answers are added to the text below; a question you skip sends nothing.</value>
-    <comment>Above the questions in the preview, shown only after an experimental WMI2 write. Say: the user changed these switches with experimental control; did each work; the answers are added to the text below (the user sees them appear); a skipped question sends nothing.</comment>
+    <comment>Above the questions in the preview, shown only after an experimental write. Say: the user changed these switches with experimental control; did each work; the answers are added to the text below (the user sees them appear); a skipped question sends nothing.</comment>
   </data>
   <data name="Submit_FeedbackWorked" xml:space="preserve">
     <value>Worked</value>

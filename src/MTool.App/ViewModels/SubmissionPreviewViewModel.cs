@@ -7,7 +7,7 @@ using MTool.Core.Diagnostics;
 namespace MTool.App.ViewModels;
 
 /// <summary>
-/// The "Send EC data" preview (plan asama15 15c-6). After an experimental WMI2 write it asks, once per switch a write
+/// The "Send EC data" preview (plan asama15 15c-6). After an experimental write it asks, once per switch a write
 /// changed, whether the switch worked; nothing is chosen until the user chooses, and an unanswered question sends
 /// nothing. Every answer renders <see cref="Text"/> again, and the window sends exactly <see cref="Text"/>, so the
 /// bytes sent are the bytes shown. When the report read temperatures it also shows them and asks the owner two
@@ -84,33 +84,34 @@ internal sealed partial class SubmissionPreviewViewModel : ObservableObject
         Text = _draft.Render(
             Questions
                 .Where(q => q.Answer is not null)
-                .Select(q => new Wmi2FeatureFeedback(q.Feature, q.Answer!.Value))
+                .Select(q => new ExperimentalFeedback(q.Feature, q.Answer!.Value))
                 .ToList(),
             new OwnerCheck(SensorsAnswer, ModeAnswer));
 
-    /// <summary>The names the WMI2 window uses for its switches.</summary>
-    private static string LabelOf(Wmi2Feature feature) => feature switch
+    /// <summary>The names the windows use for their switches.</summary>
+    private static string LabelOf(ExperimentalFeature feature) => feature switch
     {
-        Wmi2Feature.CoolerBoost => Strings.Wmi2_CoolerBoost,
-        Wmi2Feature.PerformanceMode => Strings.Wmi2_PerformanceMode,
-        Wmi2Feature.ChargeLimit => Strings.Wmi2_ChargeLimit,
+        ExperimentalFeature.CoolerBoost => Strings.Wmi2_CoolerBoost,
+        ExperimentalFeature.PerformanceMode => Strings.Wmi2_PerformanceMode,
+        ExperimentalFeature.ChargeLimit => Strings.Wmi2_ChargeLimit,
+        ExperimentalFeature.FanSpeeds => Strings.Wmi2_FanSpeeds,
         _ => Strings.Wmi2_FanMode,
     };
 }
 
 /// <summary>One switch's question in the preview.</summary>
-internal sealed partial class SubmissionQuestion(Wmi2Feature feature, string label, Action answered) : ObservableObject
+internal sealed partial class SubmissionQuestion(ExperimentalFeature feature, string label, Action answered) : ObservableObject
 {
-    public Wmi2Feature Feature { get; } = feature;
+    public ExperimentalFeature Feature { get; } = feature;
 
     public string Label { get; } = label;
 
     /// <summary>Null until the user chooses.</summary>
     [ObservableProperty]
-    public partial Wmi2FeatureAnswer? Answer { get; private set; }
+    public partial ExperimentalAnswer? Answer { get; private set; }
 
     [RelayCommand]
-    private void Choose(Wmi2FeatureAnswer answer)
+    private void Choose(ExperimentalAnswer answer)
     {
         Answer = answer;
         answered();

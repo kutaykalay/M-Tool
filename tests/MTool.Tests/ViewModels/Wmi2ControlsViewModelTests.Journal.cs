@@ -6,7 +6,7 @@ namespace MTool.Tests.ViewModels;
 
 /// <summary>
 /// The session record for the EC data submission (plan asama15 15c-6): every write that reached the EC, kept in
-/// memory by <see cref="Wmi2WriteJournal"/>; nothing is asked after a write, the questions come in the preview.
+/// memory by <see cref="ExperimentalWriteJournal"/>; nothing is asked after a write, the questions come in the preview.
 /// </summary>
 public sealed partial class Wmi2ControlsViewModelTests
 {
@@ -19,7 +19,7 @@ public sealed partial class Wmi2ControlsViewModelTests
         _journal.Record(new Wmi2WriteOutcome(WriteStatus.Applied, 0x98, 0x02, new RegisterWrite(0x98, 0x82)));
         var session = _journal.Snapshot()!;
         session.Firmware.Should().Be(Exact);
-        session.LayoutStatus.Should().Be(_control.Layout.Status);
+        session.Layout.Should().BeEquivalentTo(ExperimentalLayout.Of(_control.Layout));
     }
 
     [Fact]
@@ -30,8 +30,8 @@ public sealed partial class Wmi2ControlsViewModelTests
         await controls.SetCoolerBoostCommand.ExecuteAsync(true);
 
         _journal.Snapshot()!.Writes.Should().Equal(
-            new Wmi2WriteRecord(Wmi2Feature.PerformanceMode, 0xC1, 0xC1, Wmi2ReadBack.Ok),
-            new Wmi2WriteRecord(Wmi2Feature.CoolerBoost, 0x00, 0x01, Wmi2ReadBack.Ok));
+            new ExperimentalWriteRecord(ExperimentalFeature.PerformanceMode, 0xC1, 0xC1, EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.CoolerBoost, 0x00, 0x01, EcReadBack.Ok));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed partial class Wmi2ControlsViewModelTests
 
         await controls.SetChargeLimitCommand.ExecuteAsync(80);
 
-        _journal.Snapshot()!.Writes.Should().Equal(new Wmi2WriteRecord(Wmi2Feature.ChargeLimit, 0xE4, 0xD0, Wmi2ReadBack.Differs));
+        _journal.Snapshot()!.Writes.Should().Equal(new ExperimentalWriteRecord(ExperimentalFeature.ChargeLimit, 0xE4, 0xD0, EcReadBack.Differs));
     }
 
     [Fact]
@@ -75,8 +75,8 @@ public sealed partial class Wmi2ControlsViewModelTests
         await controls.RevertCommand.ExecuteAsync(null);
 
         _journal.Snapshot()!.Writes.Should().Equal(
-            new Wmi2WriteRecord(Wmi2Feature.CoolerBoost, 0x82, 0x02, Wmi2ReadBack.Ok),
-            new Wmi2WriteRecord(Wmi2Feature.ChargeLimit, 0xD0, 0xE4, Wmi2ReadBack.Ok));
+            new ExperimentalWriteRecord(ExperimentalFeature.CoolerBoost, 0x82, 0x02, EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.ChargeLimit, 0xD0, 0xE4, EcReadBack.Ok));
     }
 
     [Fact]

@@ -90,6 +90,12 @@ public sealed partial class EcGateway
 
         /// <summary>A value that did not hold; null while none failed.</summary>
         public UserAndLogText? Mismatch { get; set; }
+
+        /// <summary>The write under way, or the last one that changed something; null before it is sent.</summary>
+        public RegisterWrite? Current { get; set; }
+
+        /// <summary>What was written, for the session's record; null while nothing was.</summary>
+        public EcWriteTracer? Trace { get; set; }
     }
 
     private async Task<Wmi1PortResult> RunWmi1PortAsync(string what, bool restoring, RegisterWrite target, CancellationToken cancellationToken)
@@ -142,7 +148,24 @@ public sealed partial class EcGateway
         var run = new PortRun();
         try
         {
-            var result = UseWmi1Port(ec, setup, store, what, restoring, target, run);
+            return Wmi1PortGuarded(ec, setup, store, what, restoring, target, watched, run);
+        }
+        finally
+        {
+            if (run.Trace is { } trace)
+            {
+                Report(setup, trace);
+            }
+        }
+    }
+
+    private Wmi1PortResult Wmi1PortGuarded(
+        IEcWritableRegisters ec, Wmi1GatewaySetup setup, PreStateStore store, string what, bool restoring, RegisterWrite target,
+        IReadOnlyDictionary<byte, byte> watched, PortRun run)
+    {
+        try
+        {
+            var result = UseWmi1Port(ec, setup, store, what, restoring, target, watched, run);
             var disturbance = PortWriteGuard.Check(ec, watched);
             return result is not null && !disturbance.Any
                 ? result
@@ -165,7 +188,8 @@ public sealed partial class EcGateway
 
     /// <summary>Every port access of a change. Null when a value did not hold (<see cref="PortRun.Mismatch"/>); the caller recovers.</summary>
     private Wmi1PortResult? UseWmi1Port(
-        IEcWritableRegisters ec, Wmi1GatewaySetup setup, PreStateStore store, string what, bool restoring, RegisterWrite target, PortRun run)
+        IEcWritableRegisters ec, Wmi1GatewaySetup setup, PreStateStore store, string what, bool restoring, RegisterWrite target,
+        IReadOnlyDictionary<byte, byte> watched, PortRun run)
     {
         var port = Wmi1PortRules.Registers(setup.Group.ChargeLimit).ToDictionary(r => r, r => ReadAgreeing(ec, r));
         var state = StateOf(port);
@@ -199,20 +223,23 @@ public sealed partial class EcGateway
 
         SafeLog(log => log.Info($"WRITE-WMI1-PORT {what}: {write} (experimental, {setup.Firmware.Version}, was {Shown(port)})"));
         run.Before = new RegisterWrite(target.Register, current);
+        run.Trace = new EcWriteTracer(watched.Append(KeyValuePair.Create(target.Register, current)).ToDictionary(), [write]);
         if (!_wmi1PortTested)
         {
-            if (!WritePortVerified(ec, run.Before, restoring: true))
+            if (!WritePortVerified(ec, run.Before, restoring: true, sending: () => run.Current = run.Before))
             {
                 run.Mismatch = Say(nameof(CoreStrings.Write_ReadBackDiffers), run.Before);
                 return null;
             }
 
             _wmi1PortTested = true;
+            run.Trace.Mark(run.Before, EcReadBack.Ok);
+            run.Current = null;
             SafeLog(log => log.Info($"WMI1 port write test passed ({run.Before})."));
         }
 
         // Read once more at the end: MSI's software may set a value back right after the write.
-        var held = WritePortVerified(ec, target, restoring);
+        var held = WritePortVerified(ec, target, restoring, sending: () => run.Current = write);
         var last = held ? ec.Read(target.Register) : current;
         if (!held || !Wmi1PortRules.Holds(target, last))
         {
@@ -222,6 +249,7 @@ public sealed partial class EcGateway
         }
 
         SafeLog(log => log.Info($"{what}: applied and verified."));
+        run.Trace.Mark(write, EcReadBack.Ok);
         port[target.Register] = last;
         return new Wmi1PortResult(
             new WriteOutcome(WriteStatus.Applied, [write], Say(nameof(CoreStrings.Write_Applied)).Text, IsExperimental: true), StateOf(port), Wrote: true);
@@ -231,7 +259,8 @@ public sealed partial class EcGateway
         new(port[Wmi1PortRules.CoolerBoostRegister], port.GetValueOrDefault(Wmi1PortRules.ChargeLimitRegister));
 
     /// <summary>Each attempt starts from a fresh read, so the other bits are never written back stale.</summary>
-    private bool WritePortVerified(IEcWritableRegisters ec, RegisterWrite target, bool restoring)
+    /// <param name="sending">Called right before each write: until then nothing has reached the laptop.</param>
+    private bool WritePortVerified(IEcWritableRegisters ec, RegisterWrite target, bool restoring, Action? sending = null)
     {
         for (var attempt = 1; attempt <= WriteAttempts; attempt++)
         {
@@ -243,6 +272,7 @@ public sealed partial class EcGateway
                 return false;
             }
 
+            sending?.Invoke();
             ec.Write(write.Register, write.Value);
             var actual = ec.Read(write.Register);
             if (Wmi1PortRules.Holds(target, actual))
@@ -280,6 +310,11 @@ public sealed partial class EcGateway
         PortDisturbance disturbance, UserAndLogText reason, Exception? exception)
     {
         Volatile.Write(ref _wmi1LockReason, Say(nameof(CoreStrings.Write_LockAfterFailure), what, reason));
+        if (run.Current is { } current)
+        {
+            run.Trace?.Mark(current, run.Mismatch is null ? EcReadBack.Failed : EcReadBack.Differs);
+        }
+
         var portBack = run.Before is null;
         if (run.Before is { } old && !disturbance.Any)
         {

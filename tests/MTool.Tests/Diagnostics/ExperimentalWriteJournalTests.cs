@@ -1,11 +1,12 @@
 using System.Reflection;
 using MTool.Core.Device;
+using MTool.Core.Device.Config;
 using MTool.Core.Diagnostics;
 using MTool.Core.Ec;
 
 namespace MTool.Tests.Diagnostics;
 
-public sealed class Wmi2WriteJournalTests
+public sealed class ExperimentalWriteJournalTests
 {
     private const string Firmware = "15M3EMS1.109";
 
@@ -13,9 +14,9 @@ public sealed class Wmi2WriteJournalTests
 
     private static Wmi2LayoutResult Layout(Wmi2Status? status = null) => Wmi2LayoutCheck.Check(status ?? Status);
 
-    private static Wmi2WriteJournal Opened(string firmware = Firmware)
+    private static ExperimentalWriteJournal Opened(string firmware = Firmware)
     {
-        var journal = new Wmi2WriteJournal();
+        var journal = new ExperimentalWriteJournal();
         journal.Opened(firmware, Layout());
         return journal;
     }
@@ -29,7 +30,7 @@ public sealed class Wmi2WriteJournalTests
     [Fact]
     public void Nothing_is_reported_before_control_opened_or_before_a_write()
     {
-        var journal = new Wmi2WriteJournal();
+        var journal = new ExperimentalWriteJournal();
         journal.Record(Applied(0x98, 0x02, 0x82));
 
         journal.Snapshot().Should().BeNull("control never opened");
@@ -47,10 +48,10 @@ public sealed class Wmi2WriteJournalTests
         journal.Record(Applied(0xD7, 0xE4, 0xD0));
 
         journal.Snapshot()!.Writes.Should().Equal(
-            new Wmi2WriteRecord(Wmi2Feature.CoolerBoost, 0x02, 0x82, Wmi2ReadBack.Ok),
-            new Wmi2WriteRecord(Wmi2Feature.PerformanceMode, 0xC1, 0xC4, Wmi2ReadBack.Ok),
-            new Wmi2WriteRecord(Wmi2Feature.FanMode, 0x0D, 0x1D, Wmi2ReadBack.Ok),
-            new Wmi2WriteRecord(Wmi2Feature.ChargeLimit, 0xE4, 0xD0, Wmi2ReadBack.Ok));
+            new ExperimentalWriteRecord(ExperimentalFeature.CoolerBoost, 0x02, 0x82, EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.PerformanceMode, 0xC1, 0xC4, EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.FanMode, 0x0D, 0x1D, EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.ChargeLimit, 0xE4, 0xD0, EcReadBack.Ok));
     }
 
     [Fact]
@@ -67,18 +68,18 @@ public sealed class Wmi2WriteJournalTests
     }
 
     [Theory]
-    [InlineData(Wmi2GatewayProblem.ReadBackDiffers, WriteStatus.FailedRecovered, Wmi2ReadBack.Differs)]
-    [InlineData(Wmi2GatewayProblem.RegisterMoved, WriteStatus.FailedRecovered, Wmi2ReadBack.Differs)]
-    [InlineData(Wmi2GatewayProblem.WriteFailed, WriteStatus.FailedRecovered, Wmi2ReadBack.Failed)]
-    [InlineData(Wmi2GatewayProblem.WriteFailed, WriteStatus.FailedUnrecovered, Wmi2ReadBack.Failed)]
-    [InlineData(Wmi2GatewayProblem.ReadBackDiffers, WriteStatus.FailedUnrecovered, Wmi2ReadBack.Differs)]
-    public void A_failed_write_says_how_its_read_back_went(Wmi2GatewayProblem problem, WriteStatus status, Wmi2ReadBack expected)
+    [InlineData(Wmi2GatewayProblem.ReadBackDiffers, WriteStatus.FailedRecovered, EcReadBack.Differs)]
+    [InlineData(Wmi2GatewayProblem.RegisterMoved, WriteStatus.FailedRecovered, EcReadBack.Differs)]
+    [InlineData(Wmi2GatewayProblem.WriteFailed, WriteStatus.FailedRecovered, EcReadBack.Failed)]
+    [InlineData(Wmi2GatewayProblem.WriteFailed, WriteStatus.FailedUnrecovered, EcReadBack.Failed)]
+    [InlineData(Wmi2GatewayProblem.ReadBackDiffers, WriteStatus.FailedUnrecovered, EcReadBack.Differs)]
+    public void A_failed_write_says_how_its_read_back_went(Wmi2GatewayProblem problem, WriteStatus status, EcReadBack expected)
     {
         var journal = Opened();
 
         journal.Record(Failed(0xD2, 0xC1, 0xC4, problem, status));
 
-        journal.Snapshot()!.Writes.Should().Equal(new Wmi2WriteRecord(Wmi2Feature.PerformanceMode, 0xC1, 0xC4, expected));
+        journal.Snapshot()!.Writes.Should().Equal(new ExperimentalWriteRecord(ExperimentalFeature.PerformanceMode, 0xC1, 0xC4, expected));
     }
 
     [Fact]
@@ -102,9 +103,8 @@ public sealed class Wmi2WriteJournalTests
 
         var writes = journal.Snapshot()!.Writes;
 
-        writes.Should().HaveCount(Wmi2WriteJournal.MaxWrites);
-        writes[0].Before.Should().Be(5);
-        writes[^1].Before.Should().Be(24);
+        writes.Should().HaveCount(ExperimentalWriteJournal.MaxWrites);
+        writes.Cast<ExperimentalWriteRecord>().Select(w => (int)w.Before).Should().Equal(Enumerable.Range(5, 20));
     }
 
     /// <summary>The write-path test changes nothing: when the record is full it gives way before a real write does.</summary>
@@ -114,16 +114,16 @@ public sealed class Wmi2WriteJournalTests
         var journal = Opened();
         journal.Record(Applied(0x98, 0x02, 0x82)); // the first real write
         journal.Record(Applied(0xD2, 0xC1, 0xC1)); // the write-path test
-        for (var i = 0; i < Wmi2WriteJournal.MaxWrites - 1; i++)
+        for (var i = 0; i < ExperimentalWriteJournal.MaxWrites - 1; i++)
         {
             journal.Record(Applied(0xD7, (byte)(0xC0 + i), (byte)(0xC1 + i)));
         }
 
         var writes = journal.Snapshot()!.Writes;
 
-        writes.Should().HaveCount(Wmi2WriteJournal.MaxWrites);
-        writes[0].Should().Be(new Wmi2WriteRecord(Wmi2Feature.CoolerBoost, 0x02, 0x82, Wmi2ReadBack.Ok));
-        writes.Should().NotContain(w => w.Before == w.After);
+        writes.Should().HaveCount(ExperimentalWriteJournal.MaxWrites);
+        writes[0].Should().Be(new ExperimentalWriteRecord(ExperimentalFeature.CoolerBoost, 0x02, 0x82, EcReadBack.Ok));
+        writes.Should().OnlyContain(w => w.Changed);
     }
 
     [Fact]
@@ -135,8 +135,9 @@ public sealed class Wmi2WriteJournalTests
         var session = journal.Snapshot()!;
 
         session.Firmware.Should().Be(Firmware);
-        session.LayoutVerified.Should().BeTrue();
-        session.LayoutStatus.Should().Be(Status);
+        session.Layout.Interface.Should().Be(WmiInterface.Wmi2);
+        session.Layout.Verified.Should().BeTrue();
+        session.Layout.Bytes.Should().Equal(new(0xD2, 0xC1), new(0xD4, 0x0D), new(0xD7, 0xE4), new(0x98, 0x02));
         session.Feedback.Should().BeEmpty();
     }
 
@@ -175,13 +176,13 @@ public sealed class Wmi2WriteJournalTests
         journal.Record(Applied(0xD7, 0xD0, 0xE4));
         journal.Record(Failed(0xD4, 0x0D, 0x1D, Wmi2GatewayProblem.WriteFailed));
 
-        journal.Snapshot()!.Questions.Should().Equal(Wmi2Feature.ChargeLimit, Wmi2Feature.CoolerBoost, Wmi2Feature.FanMode);
+        journal.Snapshot()!.Questions.Should().Equal(ExperimentalFeature.ChargeLimit, ExperimentalFeature.CoolerBoost, ExperimentalFeature.FanMode);
     }
 
     [Fact]
     public void A_firmware_or_layout_that_is_missing_is_refused()
     {
-        var journal = new Wmi2WriteJournal();
+        var journal = new ExperimentalWriteJournal();
 
         journal.Invoking(j => j.Opened(null!, Layout())).Should().Throw<ArgumentNullException>();
         journal.Invoking(j => j.Opened(Firmware, null!)).Should().Throw<ArgumentNullException>();
@@ -192,7 +193,7 @@ public sealed class Wmi2WriteJournalTests
     [Fact]
     public void The_journal_holds_nothing_that_could_write_a_file()
     {
-        var type = typeof(Wmi2WriteJournal);
+        var type = typeof(ExperimentalWriteJournal);
         var fields = type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
 
         type.GetConstructors().Should().ContainSingle().Which.GetParameters().Should().BeEmpty();
@@ -211,11 +212,11 @@ public sealed class Wmi2WriteJournalTests
             {
                 for (var i = 0; i < 500; i++)
                 {
-                    (journal.Snapshot()?.Writes.Count ?? 0).Should().BeLessThanOrEqualTo(Wmi2WriteJournal.MaxWrites);
+                    (journal.Snapshot()?.Writes.Count ?? 0).Should().BeLessThanOrEqualTo(ExperimentalWriteJournal.MaxWrites);
                 }
             });
 
-        journal.Snapshot()!.Writes.Should().HaveCount(Wmi2WriteJournal.MaxWrites);
+        journal.Snapshot()!.Writes.Should().HaveCount(ExperimentalWriteJournal.MaxWrites);
     }
 
     [Fact]
@@ -227,6 +228,66 @@ public sealed class Wmi2WriteJournalTests
 
         journal.Opened(Firmware, Layout(newer));
 
-        journal.Snapshot()!.LayoutStatus.Should().Be(newer);
+        journal.Snapshot()!.Layout.Should().BeEquivalentTo(ExperimentalLayout.Of(Layout(newer)));
+    }
+
+    private static Dictionary<byte, byte> Table(byte speed) =>
+        ExperimentalFanTable.SpeedRegisters.ToDictionary(r => r, _ => speed).Concat(
+        [
+            new KeyValuePair<byte, byte>(0xF2, 0xC1), new KeyValuePair<byte, byte>(0xF4, 0x0D),
+        ]).ToDictionary();
+
+    private static TracedWrite Traced(byte register, byte value, EcReadBack readBack = EcReadBack.Ok) => new(new RegisterWrite(register, value), readBack);
+
+    [Fact]
+    public void The_first_WMI1_write_brings_the_firmware_and_both_mode_bytes_and_the_match_is_never_exact()
+    {
+        var journal = new ExperimentalWriteJournal();
+
+        journal.RecordWmi1("16R5EMS1.102", new EcWriteTrace(Table(40), [new(0xF2, 0xC4)], [Traced(0xF2, 0xC1), Traced(0xF2, 0xC4)]));
+        journal.RecordWmi1("16R5EMS1.102", new EcWriteTrace(new Dictionary<byte, byte> { [0xF2] = 0xC4, [0xF4] = 0x0D, [0xEF] = 0xD0 }, [new(0xEF, 0xBC)], [Traced(0xEF, 0xBC)]));
+
+        var session = journal.Snapshot()!;
+        session.Firmware.Should().Be("16R5EMS1.102");
+        session.ExactFirmware.Should().BeFalse();
+        session.Layout.Should().BeEquivalentTo(new ExperimentalLayout(WmiInterface.Wmi1, true, [new(0xF2, 0xC1), new(0xF4, 0x0D)]), "it is what the laptop held before the first write");
+        session.Writes.Should().Equal(
+            new ExperimentalWriteRecord(ExperimentalFeature.PerformanceMode, 0xC1, 0xC1, EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.PerformanceMode, 0xC1, 0xC4, EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.ChargeLimit, 0xD0, 0xBC, EcReadBack.Ok));
+        session.Questions.Should().Equal(ExperimentalFeature.PerformanceMode, ExperimentalFeature.ChargeLimit);
+    }
+
+    /// <summary>A curve that failed half-way is one record per fan it reached: what was wanted, and the worst read-back.</summary>
+    [Fact]
+    public void Speeds_are_one_record_per_fan_with_the_worst_read_back()
+    {
+        var journal = new ExperimentalWriteJournal();
+        var plan = new RegisterWrite[] { new(0x78, 90), new(0x77, 80), new(0x90, 70), new(0xF4, 0x8D) };
+
+        journal.RecordWmi1("16R5EMS1.102", new EcWriteTrace(Table(40), plan, [Traced(0x78, 90), Traced(0x77, 80, EcReadBack.Differs)]));
+        journal.RecordWmi1("16R5EMS1.102", new EcWriteTrace(Table(40), plan, [Traced(0x78, 90), Traced(0x77, 80), Traced(0x90, 70, EcReadBack.Failed)]));
+
+        journal.Snapshot()!.Writes.Should().Equal(
+            new ExperimentalSpeedsRecord(ExperimentalFan.Cpu, "40 40 40 40 40 40 40", "40 40 40 40 40 80 90", EcReadBack.Differs),
+            new ExperimentalSpeedsRecord(ExperimentalFan.Cpu, "40 40 40 40 40 40 40", "40 40 40 40 40 80 90", EcReadBack.Ok),
+            new ExperimentalSpeedsRecord(ExperimentalFan.Gpu, "40 40 40 40 40 40 40", "40 40 40 40 40 40 70", EcReadBack.Failed));
+        journal.Snapshot()!.Questions.Should().Equal(ExperimentalFeature.FanSpeeds);
+    }
+
+    [Fact]
+    public void A_WMI2_curve_is_kept_from_its_trace_not_from_its_one_byte()
+    {
+        var journal = Opened();
+        var before = Table(40).Append(new(0xD4, 0x0D)).ToDictionary();
+
+        journal.Record(Applied(0x72, 40, 50) with
+        {
+            Trace = new EcWriteTrace(before, [new(0x72, 50), new(0xD4, 0x8D)], [Traced(0x72, 50), Traced(0xD4, 0x8D)]),
+        });
+
+        journal.Snapshot()!.Writes.Should().Equal(
+            new ExperimentalSpeedsRecord(ExperimentalFan.Cpu, "40 40 40 40 40 40 40", "50 40 40 40 40 40 40", EcReadBack.Ok),
+            new ExperimentalWriteRecord(ExperimentalFeature.FanMode, 0x0D, 0x8D, EcReadBack.Ok));
     }
 }

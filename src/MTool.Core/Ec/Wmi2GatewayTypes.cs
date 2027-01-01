@@ -107,4 +107,8 @@ public sealed record Wmi2WriteOutcome(
     RegisterWrite? Write = null,
     Wmi2Rejection? Rejection = null,
     Wmi2WriteBlock? Block = null,
-    Wmi2GatewayProblem? Problem = null);
+    Wmi2GatewayProblem? Problem = null)
+{
+    /// <summary>Everything a fan curve wrote, register by register; null for every other change and when nothing was written.</summary>
+    public EcWriteTrace? Trace { get; init; }
+}

@@ -16,7 +16,7 @@ public sealed class ReportServiceSubmissionTests : IDisposable
 
     public void Dispose() => Directory.Delete(Directory.GetParent(_folder)!.FullName, recursive: true);
 
-    private readonly Wmi2WriteJournal _journal = new();
+    private readonly ExperimentalWriteJournal _journal = new();
 
     private ReportService Service(FakeReportSources sources, params string[] privateWords) =>
         new(sources, _log, _folder, "0.12.0", privateWords, new FakeTimeProvider(), _journal);
@@ -45,9 +45,27 @@ public sealed class ReportServiceSubmissionTests : IDisposable
 
         var draft = Service(new FakeReportSources { Wmi = WmiInterface.Wmi2 }).CollectForSubmission(includeWmi2: false);
 
-        draft.Questions.Should().Equal(Wmi2Feature.CoolerBoost);
+        draft.Questions.Should().Equal(ExperimentalFeature.CoolerBoost);
         var block = JsonDocument.Parse(draft.Render([])).RootElement.GetProperty("experimental");
         block.GetProperty("writes")[0].GetProperty("after").GetString().Should().Be("0x82");
+    }
+
+    /// <summary>"EC verisini gönder" on a WMI1 laptop (CLAUDE.md): the record goes along, WMI2 is not called, nothing is read for it.</summary>
+    [Fact]
+    public void After_an_experimental_write_on_a_WMI1_laptop_the_submission_carries_it_too()
+    {
+        var sources = new FakeReportSources();
+        _journal.RecordWmi1("16R5EMS1.102", new EcWriteTrace(
+            new Dictionary<byte, byte> { [0xF2] = 0xC1, [0xF4] = 0x0D, [0xEF] = 0xD0 }, [new(0xEF, 0xBC)], [new(new(0xEF, 0xBC), EcReadBack.Ok)]));
+
+        var draft = Service(sources).CollectForSubmission(includeWmi2: false);
+
+        draft.Questions.Should().Equal(ExperimentalFeature.ChargeLimit);
+        var block = JsonDocument.Parse(draft.Render([])).RootElement.GetProperty("experimental");
+        block.GetProperty("interface").GetString().Should().Be("WMI1");
+        block.GetProperty("match").GetString().Should().Be("family");
+        block.GetProperty("layoutCheck").GetProperty("bytes").EnumerateObject().Select(p => p.Name).Should().Equal("0xF2", "0xF4");
+        sources.Wmi2Reads.Should().Be(0);
     }
 
     [Fact]

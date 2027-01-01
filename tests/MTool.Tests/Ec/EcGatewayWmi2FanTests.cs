@@ -284,6 +284,56 @@ public sealed class EcGatewayWmi2FanTests : IDisposable
         _ec.Writes.Should().BeEmpty();
     }
 
+    // --- the session's record (17d) ---
+
+    [Fact]
+    public async Task A_curve_says_everything_it_wrote()
+    {
+        var outcome = await (await TestedGateway()).ApplyWmi2FanSpeedsAsync(Wanted);
+
+        var trace = outcome.Trace!;
+        trace.Writes.Select(w => w.Write.Register).Should().Equal(WritesAfterTest.Select(w => w.Register));
+        trace.Writes.Should().OnlyContain(w => w.ReadBack == EcReadBack.Ok);
+        (trace.Before[0x78], trace.Before[0xD4]).Should().Be((85, 0x0D));
+    }
+
+    [Fact]
+    public async Task A_curve_that_wrote_nothing_has_no_trace()
+    {
+        var gateway = await TestedGateway();
+        await gateway.ApplyWmi2FanSpeedsAsync(Wanted);
+
+        (await gateway.ApplyWmi2FanSpeedsAsync(Wanted)).Trace.Should().BeNull("it was already there");
+        (await Gateway(dryRun: true).RestoreWmi2FanSpeedsAsync()).Trace.Should().BeNull();
+        (await gateway.ApplyWmi2FanSpeedsAsync(new FanSpeeds([1], null))).Trace.Should().BeNull("it was refused");
+    }
+
+    [Theory]
+    [InlineData(true, EcReadBack.Failed)]
+    [InlineData(false, EcReadBack.Differs)]
+    public async Task A_curve_that_fails_ends_its_trace_at_the_byte_that_failed(bool throws, EcReadBack expected)
+    {
+        var gateway = await TestedGateway();
+        _ec.WriteAnswer = request =>
+        {
+            if (throws && request.Register == 0x76)
+            {
+                throw new EcAccessException("gone");
+            }
+
+            // This one still arrives; the next one does not.
+            _ec.IgnoresWrites |= !throws && request.Register == 0x77;
+
+            return null;
+        };
+
+        var trace = (await gateway.ApplyWmi2FanSpeedsAsync(Wanted)).Trace!;
+
+        trace.Writes.Select(w => (w.Write.Register, w.ReadBack)).Should().Equal(
+            ((byte)0x78, EcReadBack.Ok), ((byte)0x77, EcReadBack.Ok), ((byte)0x76, expected));
+        trace.Plan.Should().HaveCount(15);
+    }
+
     // --- failure ---
 
     [Theory]
