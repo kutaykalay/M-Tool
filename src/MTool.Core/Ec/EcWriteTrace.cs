@@ -45,12 +45,14 @@ internal sealed class EcWriteTracer(IReadOnlyDictionary<byte, byte> before, IRea
     }
 
     /// <summary>
-    /// A register of the plan was lost after its turn. One that was never written is no write of its own: the last write
-    /// takes it, as failed, because the change is undone for it.
+    /// A register of the plan was lost after its turn. One the change never wrote, because it already held its byte, is no
+    /// write of its own, also when the write-path test wrote that same byte: the last write takes it, as failed, because
+    /// the change is undone for it.
     /// </summary>
     public void Lose(RegisterWrite planned, EcReadBack readBack)
     {
-        if (_writes.Exists(w => w.Write == planned))
+        var changes = !before.TryGetValue(planned.Register, out var held) || held != planned.Value;
+        if (changes && _writes.Exists(w => w.Write == planned))
         {
             Mark(planned, readBack);
         }

@@ -228,6 +228,30 @@ public sealed class EcGatewayTraceTests : IDisposable
             "the change was undone, so it may not read as if all went well");
     }
 
+    /// <summary>With no performance mode set, the write-path test is the fan mode byte, which the curve wants too and finds already set.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_byte_only_the_test_wrote_that_moves_later_fails_the_change_not_the_test(bool throws)
+    {
+        (_ec[0xF2], _ec[0xF4]) = (0x80, 0x8D);
+        _ec.AfterWrite = r =>
+        {
+            if (r == 0x8A)
+            {
+                _ec[0xF4] = 0x0D;
+                _ec.ReadHook = throws ? register => register == 0xF4 ? throw new InvalidOperationException("gone") : null : null;
+            }
+        };
+
+        (await Gateway().ApplyWmi1Async(Curve())).Status.Should().NotBe(WriteStatus.Applied);
+
+        Writes.Should().Equal(
+            One(ExperimentalFeature.FanMode, 0x8D, 0x8D),
+            new ExperimentalSpeedsRecord(ExperimentalFan.Cpu, Own, New, EcReadBack.Ok),
+            new ExperimentalSpeedsRecord(ExperimentalFan.Gpu, Own, New, EcReadBack.Failed));
+    }
+
     /// <summary>The port is read right before each write; when those reads never agree, nothing is written.</summary>
     [Theory]
     [InlineData(false)]
