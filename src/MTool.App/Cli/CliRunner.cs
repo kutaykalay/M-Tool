@@ -9,8 +9,8 @@ using MTool.Core.Settings;
 namespace MTool.App.Cli;
 
 /// <summary>
-/// Command-line mode: <c>--dump</c>, <c>--watch</c>, <c>--report</c>, <c>--apply</c>, <c>--restore</c>, <c>--unlock</c>.
-/// <c>--watch</c> and <c>--report</c> run WMI only (PawnIO never opened); the others use the hybrid backend.
+/// Command-line mode: <c>--dump</c>, <c>--status</c>, <c>--watch</c>, <c>--report</c>, <c>--apply</c>, <c>--restore</c>, <c>--unlock</c>.
+/// <c>--status</c>, <c>--watch</c> and <c>--report</c> run WMI only (PawnIO never opened); the others use the hybrid backend.
 /// </summary>
 internal static class CliRunner
 {
@@ -32,6 +32,11 @@ internal static class CliRunner
             if (args is ["--dump"])
             {
                 return Dump(log);
+            }
+
+            if (StatusCommand.IsRequested(args))
+            {
+                return Status(log);
             }
 
             if (ReportCommand.TryParse(args, out var wmi2))
@@ -85,6 +90,15 @@ internal static class CliRunner
             DumpFormatter.Format(new Core.Device.P65Device(ec, session.Layout), session.Layout, session.Match, ec, session.Controller?.RecoveredFailures ?? 0, session.PortAvailable)));
         Console.WriteLine(report);
         Console.WriteLine(CliText.Saved(SaveDump(report)));
+        return ExitOk;
+    }
+
+    /// <summary>Standard output gets the JSON and nothing else; an error goes to standard error.</summary>
+    private static int Status(FileLog log)
+    {
+        using var session = EcSession.Open(log, EcBackends.WmiOnly);
+        Console.WriteLine(Wait(session.Worker.RunAsync(ec => StatusCommand.Format(
+            new Core.Device.P65Device(ec, session.Layout), session.Match, ec, session.Layout, GuiBootstrapper.AppVersion, DateTimeOffset.Now))));
         return ExitOk;
     }
 

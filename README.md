@@ -394,6 +394,7 @@ The result is a single `M-Tool.exe` of about 2.7 MB.
 
 ```
 M-Tool.exe --dump                              EC state, written to %AppData%\M-Tool\dumps
+M-Tool.exe --status --json                     one reading as JSON, read-only
 M-Tool.exe --report [--wmi2]                   device report for another MSI model, read-only
 M-Tool.exe --watch [seconds]                   log changes, read-only
 M-Tool.exe --apply fan default|cool|silent     also: perf, boost, charge, fanmode
@@ -403,6 +404,10 @@ M-Tool.exe --tray                              start in the tray, without the wi
 ```
 
 Without `--confirm`, `--apply` and `--restore` only show what they would write.
+
+`--status --json` is for scripts: temperatures, fan targets and RPM, performance mode and fan mode. Run
+it from an administrator prompt, or Windows opens M-Tool apart from your script and the output is lost.
+It never uses PawnIO, so Cooler Boost and the charge limit are not in it.
 
 ## Credits
 

@@ -14,6 +14,7 @@ internal static class CliText
             Strings.Cli_UsageHeader,
             string.Format(Strings.Cli_UsageGui, StartupArgs.Tray),
             "  M-Tool.exe --dump",
+            "  M-Tool.exe --status --json",
             Strings.Cli_UsageReport,
             WatchCommand.Usage,
             ApplyCommand.Usage);
