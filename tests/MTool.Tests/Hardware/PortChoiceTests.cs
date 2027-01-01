@@ -1,5 +1,6 @@
 using MTool.App.Hardware;
 using MTool.App.Resources;
+using MTool.Core.Ec;
 
 namespace MTool.Tests.Hardware;
 
@@ -41,6 +42,42 @@ public sealed class PortChoiceTests
         choice.Warnings(firmwareRead: true, EcBackends.PreferHybrid).Should().Equal(
             string.Format(Strings.Session_PawnIoMissing, PawnIoInstallation.InstallCommand));
         choice.LogSuffix.Should().Be(" (PawnIO not installed: port closed)");
+    }
+
+    [Fact]
+    public void The_window_goes_on_without_a_PawnIO_that_does_not_open_and_says_so()
+    {
+        var failure = new EcAccessException("no driver");
+        var told = new List<EcAccessException>();
+        var choice = PortChoice.For(EcBackends.PreferHybrid, portAllowed: true, Installed);
+
+        var (ports, after) = choice.Open<object>(() => throw failure, EcBackends.PreferHybrid, told.Add);
+
+        ports.Should().BeNull();
+        after.Should().Be(PortChoice.DriverFailed);
+        after.Warnings(firmwareRead: true, EcBackends.PreferHybrid).Should().Equal(Strings.Session_PawnIoFailed);
+        told.Should().Equal(failure);
+    }
+
+    [Fact]
+    public void The_command_line_still_stops_when_PawnIO_does_not_open()
+    {
+        var choice = PortChoice.For(EcBackends.Hybrid, portAllowed: true, Installed);
+
+        var open = () => choice.Open<object>(() => throw new EcAccessException("no driver"), EcBackends.Hybrid, _ => { });
+
+        open.Should().Throw<EcAccessException>().WithMessage("no driver");
+    }
+
+    [Fact]
+    public void An_open_driver_is_handed_on_and_a_closed_port_never_opens_it()
+    {
+        var driver = new object();
+        var open = PortChoice.For(EcBackends.PreferHybrid, portAllowed: true, Installed);
+        var closed = PortChoice.For(EcBackends.PreferHybrid, portAllowed: true, Missing);
+
+        open.Open(() => driver, EcBackends.PreferHybrid, _ => { }).Should().Be((driver, open));
+        closed.Open<object>(() => throw new InvalidOperationException("must not open"), EcBackends.PreferHybrid, _ => { }).Should().Be((null, closed));
     }
 
     [Theory]

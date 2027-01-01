@@ -24,9 +24,9 @@ internal enum EcBackends
     Hybrid,
 
     /// <summary>
-    /// <see cref="Hybrid"/>, except that a missing PawnIO is not an error: the session then opens WMI
+    /// <see cref="Hybrid"/>, except that a PawnIO that is missing or does not open is not an error: the session then opens WMI
     /// only, without Cooler Boost and the charge limit, and says so in <see cref="EcSession.StartupWarnings"/>.
-    /// A listed WMI1 laptop gets the port too, for experimental control; there a PawnIO that does not open is no error either.
+    /// A listed WMI1 laptop gets the port too, for experimental control.
     /// </summary>
     PreferHybrid,
 
@@ -110,7 +110,7 @@ internal sealed class EcSession : IDisposable
     /// <exception cref="PawnIoMissingException">
     /// <see cref="EcBackends.Hybrid"/>, the port is allowed, but PawnIO is not installed (<see cref="EcBackends.PreferHybrid"/> opens WMI only instead).
     /// </exception>
-    /// <exception cref="EcAccessException">PawnIO or WMI1 does not answer.</exception>
+    /// <exception cref="EcAccessException">WMI1 does not answer, or PawnIO does not open for <see cref="EcBackends.Hybrid"/>.</exception>
     /// <exception cref="InvalidOperationException">An embedded device record did not load.</exception>
     /// <param name="interfaceChecked">The caller has probed already (start-up's <c>StartupRoute</c>): no second probe, no second warning.</param>
     public static EcSession Open(IAppLog log, EcBackends backend, Func<bool>? accessGate = null, bool interfaceChecked = false)
@@ -129,11 +129,8 @@ internal sealed class EcSession : IDisposable
             var selection = DeviceSelection.Choose(firmware, catalog, EmbeddedDevices.Wmi1GenericId);
             var experimental = Wmi1Experimental.For(firmware, selection, () => Wmi1FirmwareList.LoadEmbedded(catalog, log));
             var choice = PortChoice.For(backend, selection.PortAllowed, PawnIoLookup(log), experimental is not null);
-            if (choice.UsePort)
-            {
-                (ports, choice) = OpenPorts(choice, mayFail: experimental is not null, log);
-            }
-
+            (ports, choice) = choice.Open(
+                OpenPawnIo, backend, ex => log.Error("PawnIO did not open; going on without Cooler Boost and the charge limit", ex));
             var usePort = choice.UsePort;
             var layout = EmbeddedDevices.LayoutOf(selection.Record);
             layout = usePort ? layout : layout.WithoutPortFeatures();
@@ -162,18 +159,12 @@ internal sealed class EcSession : IDisposable
         }
     }
 
-    /// <param name="mayFail">A listed laptop works without the port, so a driver that does not open only closes it.</param>
-    private static (PawnIoPortIo? Ports, PortChoice Choice) OpenPorts(PortChoice choice, bool mayFail, IAppLog log)
+    private static PawnIoPortIo OpenPawnIo()
     {
-        try
-        {
-            return (PawnIoPortIo.Open(), choice);
-        }
-        catch (EcAccessException ex) when (mayFail)
-        {
-            log.Error("PawnIO did not open; going on without Cooler Boost and the charge limit", ex);
-            return (null, PortChoice.DriverFailed);
-        }
+#if DEBUG
+        PawnIoFailurePreview.ThrowIf(PawnIoFailurePreview.IsOn);
+#endif
+        return PawnIoPortIo.Open();
     }
 
     private static Func<bool> PawnIoLookup(IAppLog log)

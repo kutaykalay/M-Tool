@@ -102,7 +102,8 @@ software such as MSI Center is running, because it may undo settings.
 - Administrator rights (the app asks through UAC)
 - [PawnIO](https://pawnio.eu) (`winget install namazso.PawnIO`), only for Cooler Boost and the
   charge limit on the P65 and on [listed WMI1 laptops](#experimental-control-on-listed-laptops).
-  Without it M-Tool still opens and hides those two. Every other laptop is read through MSI's WMI alone.
+  Without it, or when it does not open, M-Tool still opens and hides those two. Every other
+  laptop is read through MSI's WMI alone.
 
 ## Download
 

@@ -1,4 +1,5 @@
 using MTool.App.Resources;
+using MTool.Core.Ec;
 
 namespace MTool.App.Hardware;
 
@@ -9,7 +10,7 @@ internal enum PortFallback
     UnverifiedFirmware,
     PawnIoMissing,
 
-    /// <summary>A listed WMI1 laptop where PawnIO is installed but did not open.</summary>
+    /// <summary>PawnIO is installed but did not open.</summary>
     PawnIoFailed,
 }
 
@@ -46,6 +47,31 @@ internal readonly record struct PortChoice(bool UsePort, PortFallback Fallback)
 
     /// <summary>The driver is installed but did not open: the session goes on with WMI only.</summary>
     public static PortChoice DriverFailed { get; } = new(UsePort: false, PortFallback.PawnIoFailed);
+
+    /// <summary>
+    /// Opens the driver of a session that uses the port. For the window (<see cref="EcBackends.PreferHybrid"/>) one that
+    /// does not open only closes the port, as a missing one does; the command line stops.
+    /// </summary>
+    /// <param name="failed">Told why, for the log, when the session goes on without the port.</param>
+    /// <exception cref="EcAccessException">The driver did not open and <paramref name="backend"/> needs it.</exception>
+    public (TPorts? Ports, PortChoice Choice) Open<TPorts>(Func<TPorts> open, EcBackends backend, Action<EcAccessException> failed)
+        where TPorts : class
+    {
+        if (!UsePort)
+        {
+            return (null, this);
+        }
+
+        try
+        {
+            return (open(), this);
+        }
+        catch (EcAccessException ex) when (backend == EcBackends.PreferHybrid)
+        {
+            failed(ex);
+            return (null, DriverFailed);
+        }
+    }
 
     /// <summary>For the window: what the user should know about how the session opened.</summary>
     public IReadOnlyList<string> Warnings(bool firmwareRead, EcBackends backend)
